@@ -364,6 +364,8 @@ textarea{width:100%;font-family:var(--mono);font-size:14px;min-height:120px}
 {
 /* ---------- config and state ---------- */
 const CO={name:'Orontes Bank',domain:'orontesbank.com'};
+/* CLASS LEADERBOARD: paste your Google Apps Script web app URL between the quotes (see leaderboard-setup.md) */
+const SHEET_URL='https://script.google.com/macros/s/AKfycbzFQMtfMxboxUdi7C13F0A2K0YPV1RLs0VbWcoCY0U48tyCV4NGz_qvbSe02iIT1ld3/exec';
 const KEY='checkpoint-orontes-v1';
 const DEPTS=['Retail Branches','Treasury & Finance','IT & Digital','HR & Admin','Customer Care','Compliance & Risk'];
 const HEAD={'Retail Branches':140,'Treasury & Finance':45,'IT & Digital':50,'HR & Admin':30,'Customer Care':110,'Compliance & Risk':45};
@@ -945,7 +947,16 @@ function speed(){
 }
 
 /* ---------- class leaderboard (shared between classmates) ---------- */
-const NET={db:null,room:null,uid:null,owner:false,docs:new Map(),peers:[],state:'local'};
+const NET={db:null,room:null,uid:null,owner:false,docs:new Map(),peers:[],state:'local',sheet:false};
+const pid=()=>{if(!S.pid){S.pid='p'+Math.random().toString(36).slice(2,12);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}return S.pid;};
+const sheetPost=o=>fetch(SHEET_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(o)}).catch(()=>{});
+let sheetLoaded=false;
+async function pollSheet(){
+  try{const res=await fetch(SHEET_URL+(SHEET_URL.includes('?')?'&':'?')+'t='+Date.now());const arr=await res.json();
+    if(Array.isArray(arr)){const m=new Map();arr.forEach(v=>{if(v&&v.id&&okName(String(v.name||'')))m.set(String(v.id),{name:String(v.name),dept:String(v.dept||''),xp:clampXP(v.xp),badges:Number(v.badges)||0,lanes:Number(v.lanes)||0});});NET.docs=m;sheetLoaded=true;NET.state='ok';}
+  }catch(e){if(!sheetLoaded)NET.state='err';}
+  boardRefresh();
+}
 let LB=null,pubT=0,lastPub='',pubBusy=false,dbWriteOk=true,persistBusy=false,persistAgain=false;
 const okName=v=>typeof v==='string'&&v.trim().length>0&&v.length<=24;
 const clampXP=v=>Math.max(0,Math.min(3000,Math.round(Number(v)||0)));
@@ -960,6 +971,7 @@ async function doPublish(){
   pubBusy=true;
   try{
     if(NET.room){try{await NET.room.presence({cp:{n:e.name,d:e.dept,x:e.xp,b:e.badges,l:e.lanes,u:NET.uid||null}});}catch(err){}}
+    if(NET.sheet)await sheetPost({id:pid(),...e});
     if(NET.db&&NET.uid&&dbWriteOk){try{await NET.db.doc('scores/'+NET.uid).set({...e,t:Date.now()});}catch(err){if(!err||err.code!=='unavailable')dbWriteOk=false;}}
     lastPub=key;
   }finally{pubBusy=false;}
@@ -967,6 +979,7 @@ async function doPublish(){
 }
 async function unpublish(){
   lastPub='';
+  if(NET.sheet&&S.pid){const old=S.pid;sheetPost({id:old,del:true});}
   if(NET.room){try{await NET.room.presence({cp:null});}catch(e){}}
   if(NET.db&&NET.uid&&dbWriteOk){try{await NET.db.doc('scores/'+NET.uid).delete();}catch(e){}}
 }
@@ -993,7 +1006,10 @@ async function persistPeers(){
   if(persistAgain){persistAgain=false;persistPeers();}
 }
 async function netInit(){
-  if(!(window.claude&&typeof window.claude.use==='function'))return;
+  if(!(window.claude&&typeof window.claude.use==='function')){
+    if(SHEET_URL){NET.sheet=true;NET.state='loading';pollSheet();setInterval(pollSheet,10000);publish();}
+    return;
+  }
   try{
     const [db,room,user]=await Promise.all([claude.use('db'),claude.use('room'),claude.use('user')]);
     NET.db=db||null;NET.room=room||null;
@@ -1019,7 +1035,7 @@ function boardRows(){
   const rows=new Map(),live=new Set();
   NET.docs.forEach((v,id)=>rows.set(id,{name:v.name.slice(0,24),dept:DEPTS.includes(v.dept)?v.dept:'',xp:clampXP(v.xp),badges:Math.max(0,Math.min(10,Math.round(Number(v.badges)||0))),lanes:Math.max(0,Math.min(4,Math.round(Number(v.lanes)||0)))}));
   NET.peers.forEach(p=>{if(p.isMe||p.kind!=='viewer')return;const pe=peerEntry(p);if(!pe)return;live.add(pe.id);const old=rows.get(pe.id);if(!old||pe.e.xp>=old.xp)rows.set(pe.id,pe.e);});
-  const meId=NET.uid||'me';
+  const meId=NET.uid||(NET.sheet?pid():'me');
   if(S.name)rows.set(meId,{...myEntry()});else rows.delete(meId);
   return [...rows.entries()].map(([id,r])=>({...r,id,you:id===meId,live:live.has(id)||id===meId})).filter(r=>r.you||r.xp>0).sort((a,b)=>b.xp-a.xp||(a.you?-1:b.you?1:a.name.localeCompare(b.name)));
 }
@@ -1041,7 +1057,7 @@ function leaderboard(){
       $('#lv').innerHTML=ds.length?`<h3 style="margin-bottom:10px">Average XP per player</h3>${ds.map(x=>`<div class="hbar ${x.mine?'you':''}"><span>${esc(x.d)}${x.mine?' (yours)':''}</span><div class="tr"><i style="width:${(x.a/mx*100).toFixed(1)}%"></i></div><b>${x.a.toLocaleString()}</b></div>`).join('')}<p class="small muted" style="margin-top:10px">${ds.map(x=>`${esc(x.d)}: ${x.n} ${x.n===1?'player':'players'}`).join('. ')}.</p>`:`<div class="card"><h3>No departments yet</h3><p class="muted" style="margin:6px 0 0">Departments appear once classmates start scoring.</p></div>`;
     }
     const st=NET.state;
-    $('#lbnote').textContent=!(NET.db||NET.room)?'You’re playing on your own device: your score is saved in this browser. Open Checkpoint signed in to Claude, from the link you were sent, to join the class board.':st==='loading'?'Connecting to the class board…':st==='slow'?'The class board can’t be reached yet. Your score is safe in this browser and will appear once it connects.':st==='err'&&!NET.room?'The class board isn’t available right now. Your score is saved in this browser.':'Updates live as classmates play. Your nickname, department and XP are visible to everyone on the board.';
+    $('#lbnote').textContent=!(NET.db||NET.room||NET.sheet)?'You’re playing on your own device: your score is saved in this browser. Open Checkpoint signed in to Claude, from the link you were sent, to join the class board.':st==='loading'?'Connecting to the class board…':st==='slow'?'The class board can’t be reached yet. Your score is safe in this browser and will appear once it connects.':st==='err'&&!NET.room?'The class board isn’t available right now. Your score is saved in this browser.':'Updates live as classmates play. Your nickname, department and XP are visible to everyone on the board.';
     const own=$('#lbown');
     if(NET.owner&&NET.db&&NET.docs.size){own.innerHTML=`<button class="btn gh" id="clr">Clear the leaderboard</button>`;$('#clr').onclick=clearBoard;}else own.innerHTML='';
   };
