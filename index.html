@@ -1,0 +1,1210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Checkpoint security training</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: a confident shift briefing for bank staff; real stakes, plain words, a little play
+IDEA: an airport baggage X-ray checkpoint; emails, calls and passwords roll through lanes to be screened
+PICTURE: a live scanner tunnel where envelopes turn to X-ray inside the window and a hook glows orange
+COLOUR and TYPE: scanner cobalt, white, X-ray orange for threats, X-ray green for clear; Barlow Condensed signage over Atkinson Hyperlegible
+LAYOUT: cobalt hero band with the scanner, then the lanes board; every lane opens into a full working console
+*/
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0d1747);--panel:light-dark(#eef1fb,#16225e);--panel2:light-dark(#f7f8fd,#121d55);
+--ink:light-dark(#0a1030,#eef1ff);--muted:light-dark(#4b5378,#b3bce8);--line:light-dark(#d6dbef,#2c3c8a);
+--band:light-dark(#1c3ed0,#15277f);--cobalt:light-dark(#1c3ed0,#6e88ff);--orange:#ff7a1a;--oink:light-dark(#a84200,#ffab6e);
+--go:#0a7f52;--green:light-dark(#0a7f52,#3ad99a);--red:light-dark(#c8183a,#ff7088);--paper:light-dark(#ffffff,#101b52);
+--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;--disp:"Barlow Condensed","Arial Narrow",sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:var(--disp);font-weight:700;line-height:1.05;margin:0;text-wrap:balance;letter-spacing:.005em}
+h1{font-size:clamp(40px,6vw,64px)}h2{font-size:clamp(28px,3.4vw,40px)}h3{font-size:24px}
+p{margin:0 0 .8em}a{color:var(--cobalt)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.muted{color:var(--muted)}.small{font-size:14px}
+.ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* top bar */
+.top{position:sticky;top:0;z-index:30;background:var(--band);color:#fff;display:flex;align-items:center;gap:16px;padding:8px max(5vw,16px);flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-family:var(--disp);font-weight:700;font-size:26px;letter-spacing:.01em}
+.brand small{font-family:"Atkinson Hyperlegible";font-weight:400;font-size:13px;opacity:.8;letter-spacing:0}
+.nav{display:flex;gap:4px;flex-wrap:wrap}
+.nav a{color:#fff;text-decoration:none;padding:10px 12px;border-radius:8px;font-weight:700;font-size:15px;opacity:.85}
+.nav a:hover{background:rgba(255,255,255,.12);opacity:1}.nav a[aria-current=page]{background:#fff;color:#1c3ed0;opacity:1}
+.hud{margin-left:auto;display:flex;align-items:center;gap:12px}
+.lvl{display:flex;flex-direction:column;gap:3px;min-width:150px}
+.lvl b{font-size:13px;display:flex;justify-content:space-between;gap:8px;white-space:nowrap}
+.bar{height:8px;border-radius:9px;background:rgba(255,255,255,.22);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--orange);width:0;transition:width .5s}
+.iconbtn{width:44px;height:44px;border-radius:10px;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;display:grid;place-items:center}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 18px;border-radius:10px;border:2px solid transparent;font-weight:700;font-size:16px;text-decoration:none;line-height:1.2}
+.btn.or{background:var(--orange);color:#0a1030}.btn.or:hover{filter:brightness(1.06)}
+.btn.gr{background:var(--go);color:#fff}
+.btn.co{background:#1c3ed0;color:#fff}
+.btn.gh{background:transparent;border-color:var(--line);color:var(--ink)}
+.btn.wh{background:#fff;color:#1c3ed0}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+kbd{font-family:var(--mono);font-size:12px;border:1px solid currentColor;border-radius:4px;padding:0 4px;opacity:.7}
+
+/* hero */
+.hero{background:var(--band);color:#fff;padding-top:clamp(20px,3vw,40px)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(20px,4vw,56px);align-items:center}
+.hero h1{margin-bottom:16px}.hero p{font-size:18px;max-width:34em;opacity:.92}
+.hero .cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.scan{width:100%;height:auto;display:block}
+.belt{animation:belt 6s linear infinite}
+.stripes{animation:stripes .75s linear infinite}
+@keyframes belt{to{transform:translateX(320px)}}
+@keyframes stripes{to{transform:translateX(40px)}}
+.ping{animation:ping 1.5s ease-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes ping{0%{opacity:.9;transform:scale(.6)}100%{opacity:0;transform:scale(1.6)}}
+@media (prefers-reduced-motion:reduce){.belt,.stripes,.ping{animation:none}*{transition:none!important}}
+
+/* home */
+.shift{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:24px;align-items:start}
+.card{background:var(--panel);border-radius:14px;padding:20px}
+.me{display:flex;gap:16px;align-items:center}
+.ring{width:84px;height:84px;flex:none}
+.me h3{font-size:28px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px}
+.stats div{background:var(--paper);border-radius:10px;padding:10px}
+.stats b{display:block;font-family:var(--disp);font-size:28px;line-height:1}
+.stats span{font-size:13px;color:var(--muted)}
+.lanes{display:grid;gap:10px}
+.lane{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:16px;align-items:center;background:var(--paper);border:2px solid var(--line);border-radius:14px;padding:14px 16px;text-decoration:none;color:var(--ink);transition:border-color .2s}
+.lane:hover{border-color:var(--cobalt)}
+.lane .no{font-family:var(--disp);font-weight:700;font-size:15px;color:var(--muted);text-align:center;line-height:1.1}
+.lane .no b{display:block;font-size:44px;color:var(--cobalt)}
+.lane h3{font-size:26px}
+.lane p{margin:2px 0 0;color:var(--muted);font-size:15px}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;padding:4px 10px;border-radius:99px;background:var(--panel);white-space:nowrap}
+.chip.done{background:var(--go);color:#fff}.chip.part{background:var(--orange);color:#0a1030}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.badge{display:flex;gap:10px;align-items:center;padding:10px;border-radius:12px;background:var(--paper);border:1px dashed var(--line);opacity:.55}
+.badge.on{opacity:1;border:1px solid var(--orange)}
+.badge .bi{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--panel);flex:none}
+.badge.on .bi{background:var(--orange);color:#0a1030}
+.badge b{display:block;font-size:14px;line-height:1.2}.badge span{font-size:12px;color:var(--muted);line-height:1.25;display:block}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;border-top:2px solid var(--ink);padding-top:20px}
+.facts b{font-family:var(--disp);font-size:clamp(40px,5vw,56px);line-height:1;display:block;color:var(--cobalt)}
+.facts a{font-size:13px}
+.sect{display:flex;justify-content:space-between;align-items:end;gap:12px;margin:0 0 14px;flex-wrap:wrap}
+
+/* lane header */
+.lh{background:var(--band);color:#fff;padding:20px max(5vw,16px)}
+.lh .wrap{display:flex;gap:16px;align-items:end;justify-content:space-between;flex-wrap:wrap}
+.lh p{margin:6px 0 0;opacity:.9;max-width:44em}
+.prog{display:flex;gap:6px;align-items:center;font-weight:700;font-size:14px}
+.prog i{width:22px;height:8px;border-radius:4px;background:rgba(255,255,255,.25)}
+.prog i.ok{background:#3ad99a}.prog i.no{background:#ff7088}.prog i.cur{background:#fff}
+
+/* inbox */
+.mail{display:grid;grid-template-columns:300px minmax(0,1fr);min-height:640px;border-bottom:1px solid var(--line)}
+.mlist{border-right:1px solid var(--line);background:var(--panel2);overflow:auto}
+.mi{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:transparent;padding:12px 14px 12px 18px;position:relative}
+.mi:hover{background:var(--panel)}.mi[aria-current=true]{background:var(--panel);box-shadow:inset 4px 0 0 var(--cobalt)}
+.mi b{display:flex;justify-content:space-between;gap:8px;font-size:15px}.mi b span{font-weight:400;color:var(--muted);font-size:13px}
+.mi .s{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mi .pv{display:block;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mi .tag{margin-top:6px}
+.mi.unread b{font-weight:700}.mi.unread::before{content:"";position:absolute;left:7px;top:18px;width:6px;height:6px;border-radius:50%;background:var(--cobalt)}
+.mread{position:relative;padding:20px clamp(16px,3vw,36px) 28px;display:flex;flex-direction:column;gap:14px}
+.rtool{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.xbtn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;border-radius:10px;border:2px solid var(--cobalt);background:transparent;color:var(--cobalt);font-weight:700}
+.xbtn[aria-pressed=true]{background:#1c3ed0;color:#fff;border-color:#1c3ed0}
+.subj{font-size:clamp(24px,3vw,32px)}
+.from{display:flex;gap:12px;align-items:center}
+.av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--panel);font-weight:700;flex:none}
+.addr{font-family:var(--mono);font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.xinfo{display:none;flex-wrap:wrap;gap:6px}
+.xray .xinfo{display:flex}
+.xc{font-size:13px;padding:4px 10px;border-radius:8px;background:rgba(28,62,208,.12);color:var(--cobalt);font-weight:700}
+.xc.bad{background:rgba(255,122,26,.16);color:var(--oink)}.xc.ok{background:rgba(10,127,82,.14);color:var(--green)}
+.rbody{position:relative;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:20px 22px;cursor:crosshair;font-size:16px;transition:background .3s}
+.xray .rbody{background:linear-gradient(rgba(28,62,208,.06),rgba(28,62,208,.06)),repeating-linear-gradient(0deg,transparent 0 3px,rgba(28,62,208,.05) 3px 4px),var(--paper)}
+.rbody .cta{margin:16px 0}
+.btnlink{display:inline-block;background:#2456c9;color:#fff!important;text-decoration:none;padding:10px 18px;border-radius:6px;font-weight:700}
+.lnk{cursor:pointer}
+.dest,.real{display:none;font-family:var(--mono);font-size:13px;color:var(--oink);background:rgba(255,122,26,.12);padding:2px 6px;border-radius:4px;margin-left:8px;overflow-wrap:anywhere}
+.xray .dest,.xray .real{display:inline}
+.dest.ok{color:var(--green);background:rgba(10,127,82,.12)}
+[data-flag].found{background:rgba(255,122,26,.28);outline:2px solid var(--orange);border-radius:3px}
+.pin{position:absolute;z-index:3;background:var(--orange);color:#0a1030;font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;white-space:nowrap;pointer-events:none;transform:translate(-50%,-120%)}
+.miss{position:absolute;width:26px;height:26px;border-radius:50%;border:2px solid var(--muted);transform:translate(-50%,-50%);pointer-events:none;animation:miss .5s ease-out forwards}
+@keyframes miss{to{opacity:0;transform:translate(-50%,-50%) scale(1.8)}}
+.share{display:flex;gap:14px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px}
+.share-ic{width:48px;height:56px;border-radius:6px;background:#1f7a45;color:#fff;display:grid;place-items:center;font-weight:700;font-size:13px}
+.fine{font-size:13px;color:var(--muted)}
+.kv{border-collapse:collapse;margin:8px 0 14px}.kv td{padding:4px 16px 4px 0;font-size:15px}.kv td:first-child{color:var(--muted)}
+.att{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px}
+.att .fi{width:34px;height:40px;border-radius:4px;background:#c8183a;color:#fff;display:grid;place-items:center;font-size:11px;font-weight:700}
+.sbar{position:sticky;bottom:0;align-self:flex-start;font-family:var(--mono);font-size:12px;background:var(--ink);color:var(--bg);padding:4px 10px;border-radius:6px;max-width:100%;overflow-wrap:anywhere;visibility:hidden}
+.sbar.on{visibility:visible}
+.acts{display:flex;gap:10px;flex-wrap:wrap}
+.deb{border-radius:14px;padding:18px 20px;background:var(--panel)}
+.deb.win{box-shadow:inset 6px 0 0 var(--green)}.deb.lose{box-shadow:inset 6px 0 0 var(--red)}
+.deb h3{font-size:28px;margin-bottom:6px}
+.fl{list-style:none;padding:0;margin:10px 0;display:grid;gap:8px}
+.fl li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:8px;font-size:15px}
+.fl li b{display:block}
+.dot{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;margin-top:1px}
+.dot.y{background:var(--orange);color:#0a1030}.dot.n{border:2px solid var(--muted);color:var(--muted)}.dot.g{background:var(--go);color:#fff}
+
+/* passwords */
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px}
+.tabs button{min-height:44px;padding:8px 16px;border-radius:10px;border:2px solid var(--line);background:transparent;font-weight:700}
+.tabs button[aria-selected=true]{border-color:#1c3ed0;background:#1c3ed0;color:#fff}
+.pwin{width:100%;font-family:var(--mono);font-size:20px;padding:14px 16px;border-radius:12px;border:2px solid var(--line);background:var(--paper)}
+.pwin:focus{border-color:var(--cobalt);outline:none}
+.readout{font-family:var(--disp);font-weight:700;font-size:clamp(40px,6vw,72px);line-height:1;margin:18px 0 6px}
+.scale{position:relative;height:64px;margin:10px 0 6px}
+.scale .track{position:absolute;left:0;right:0;top:22px;height:10px;border-radius:5px;background:linear-gradient(90deg,var(--red),var(--orange) 45%,var(--green) 60%,var(--green))}
+.scale .tick{position:absolute;top:36px;font-size:12px;color:var(--muted);transform:translateX(-50%);white-space:nowrap}
+.scale .tick::before{content:"";position:absolute;left:50%;top:-6px;width:1px;height:6px;background:var(--muted)}
+.scale .ptr{position:absolute;top:8px;width:4px;height:38px;border-radius:2px;background:var(--ink);transform:translateX(-50%);transition:left .35s cubic-bezier(.2,.8,.2,1)}
+.atk{display:grid;gap:8px;margin:14px 0}
+.atk div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:10px 14px;border-radius:10px;background:var(--paper);font-size:15px}
+.atk b{white-space:nowrap}
+.pats{display:flex;flex-wrap:wrap;gap:6px}
+.pat{font-size:14px;padding:6px 10px;border-radius:8px;background:rgba(255,122,26,.15);color:var(--oink)}
+.pat.ok{background:rgba(10,127,82,.13);color:var(--green)}
+.goal{display:flex;gap:12px;align-items:center;padding:14px;border-radius:12px;border:2px dashed var(--orange);margin-top:16px}
+.goal.met{border-style:solid;border-color:var(--go);background:rgba(10,127,82,.08)}
+.duel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.dopt{border:2px solid var(--line);border-radius:14px;padding:22px 18px;background:var(--paper);text-align:left;min-height:120px;display:flex;flex-direction:column;gap:10px}
+.dopt:hover:not([disabled]){border-color:var(--cobalt)}
+.dopt code{font-family:var(--mono);font-size:clamp(16px,2vw,22px);overflow-wrap:anywhere}
+.dopt.win{border-color:var(--go);background:rgba(10,127,82,.07)}.dopt.lose{border-color:var(--line);opacity:.8}
+.q{display:grid;gap:8px;margin-top:12px}
+.q button{text-align:left;min-height:48px;padding:10px 14px;border-radius:10px;border:2px solid var(--line);background:var(--paper)}
+.q button:hover:not([disabled]){border-color:var(--cobalt)}
+.q button.right{border-color:var(--go);background:rgba(10,127,82,.1)}.q button.wrong{border-color:var(--red);background:rgba(200,24,58,.08)}
+
+/* calls */
+.calls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:28px;align-items:start}
+.scen{display:grid;gap:10px}
+.sc{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:12px;align-items:center;text-align:left;padding:14px;border-radius:14px;border:2px solid var(--line);background:var(--paper)}
+.sc[aria-current=true]{border-color:var(--cobalt)}
+.sc .si{width:48px;height:48px;border-radius:12px;background:var(--panel);display:grid;place-items:center;color:var(--cobalt)}
+.sc b{display:block;font-size:17px}.sc span{font-size:14px;color:var(--muted)}
+.phone{border-radius:36px;background:#0a1030;padding:12px;box-shadow:0 30px 60px -30px rgba(10,16,48,.6)}
+.screen{border-radius:26px;background:var(--paper);height:620px;display:flex;flex-direction:column;overflow:hidden}
+.ph{background:#1c3ed0;color:#fff;padding:16px 18px 12px}
+.ph b{display:block;font-size:18px}.ph span{font-size:13px;opacity:.85}
+.risk{margin-top:10px;font-size:12px}
+.risk .bar{background:rgba(255,255,255,.25);margin-top:4px}
+.risk .bar i{background:#ff7088}
+.msgs{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:8px;scroll-behavior:smooth}
+.m{max-width:86%;padding:9px 13px;border-radius:16px;font-size:15px;line-height:1.4;animation:pop .25s ease-out}
+.m.them{background:var(--panel);align-self:flex-start;border-bottom-left-radius:4px}
+.m.you{background:#1c3ed0;color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
+.m.narr{align-self:center;max-width:100%;background:transparent;color:var(--muted);font-style:italic;font-size:14px;text-align:center}
+.m.fb{align-self:center;max-width:96%;font-size:13px;font-weight:700;border-radius:8px;background:rgba(255,122,26,.15);color:var(--oink)}
+.m.fb.g{background:rgba(10,127,82,.13);color:var(--green)}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}}
+.chs{padding:10px;display:grid;gap:6px;border-top:1px solid var(--line)}
+.chs button{text-align:left;min-height:44px;padding:9px 12px;border-radius:12px;border:2px solid var(--cobalt);background:transparent;color:var(--cobalt);font-weight:700;font-size:14px;line-height:1.3}
+.chs button:hover{background:#1c3ed0;color:#fff}
+.end{padding:16px;border-top:1px solid var(--line)}
+.end h3{font-size:24px}
+
+/* speed */
+.arena{background:var(--band);color:#fff;border-radius:18px;padding:clamp(16px,3vw,32px);position:relative;overflow:hidden}
+.hudrow{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-weight:700}
+.hudrow b{font-family:var(--disp);font-size:32px;display:block;line-height:1}
+.tunnel{margin:22px 0;border-radius:14px;background:#0a1030;padding:28px 18px;min-height:190px;display:grid;place-items:center;position:relative;overflow:hidden}
+.tunnel::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent 0 3px,rgba(110,136,255,.08) 3px 4px);pointer-events:none}
+.item{font-family:var(--mono);font-size:clamp(16px,2.6vw,26px);text-align:center;overflow-wrap:anywhere;color:#e8ecff;animation:slide .35s ease-out}
+.item small{display:block;font-family:"Atkinson Hyperlegible";font-size:14px;color:#9fb0ff;margin-bottom:8px}
+@keyframes slide{from{opacity:0;transform:translateX(-40px)}}
+.item.endmsg{font-family:"Atkinson Hyperlegible",sans-serif;font-size:clamp(18px,2.2vw,24px);max-width:36em}.item.safe{color:#3ad99a}.item.threat{color:#ffab6e}
+.why{margin-top:12px;font-family:"Atkinson Hyperlegible";font-size:16px;color:#fff}
+.timer{height:8px;border-radius:4px;background:rgba(255,255,255,.2);overflow:hidden}
+.timer i{display:block;height:100%;background:var(--orange);width:100%}
+.sbtns{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.sbtns .btn{min-height:64px;font-size:20px}
+.combo{position:absolute;right:24px;top:84px;font-family:var(--disp);font-size:40px;color:var(--orange);font-weight:700;opacity:0;transition:opacity .2s}
+.combo.on{opacity:1}
+
+/* leaderboard */
+.lb{width:100%;border-collapse:collapse}
+.lb th{text-align:left;font-size:13px;color:var(--muted);font-weight:700;padding:8px 10px;border-bottom:2px solid var(--ink)}
+.lb td{padding:11px 10px;border-bottom:1px solid var(--line);font-size:15px}
+.lb td.n,.lb th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lb tr.you td{background:rgba(255,122,26,.14);font-weight:700}
+.rk{font-family:var(--disp);font-weight:700;font-size:22px;width:44px}
+.hbar{display:grid;grid-template-columns:minmax(120px,190px) minmax(0,1fr) 64px;gap:12px;align-items:center;padding:8px 0}
+.hbar .tr{height:22px;border-radius:6px;background:var(--panel);overflow:hidden}
+.hbar .tr i{display:block;height:100%;background:#1c3ed0;border-radius:6px}
+.hbar.you .tr i{background:var(--orange)}
+.hbar b{text-align:right;font-variant-numeric:tabular-nums}
+
+/* dashboard */
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.kpi{background:var(--panel);border-radius:12px;padding:14px}
+.kpi b{font-family:var(--disp);font-size:clamp(32px,4vw,44px);line-height:1;display:block}
+.kpi span{font-size:14px;color:var(--muted);display:block}
+.kpi em{font-style:normal;font-size:13px;font-weight:700}
+.up{color:var(--green)}.down{color:var(--green)}
+.fig{position:relative;min-height:320px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.grid2{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:24px}
+.heat{width:100%;border-collapse:separate;border-spacing:3px}
+.heat th{font-size:13px;font-weight:700;color:var(--muted);text-align:left;padding:4px}
+.heat td{text-align:center;padding:10px 4px;border-radius:6px;font-weight:700;font-variant-numeric:tabular-nums}
+.sim{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:24px;align-items:start}
+.field{display:grid;gap:6px;margin-bottom:12px}
+.field label{font-weight:700;font-size:14px}
+.field select,.field input,textarea{min-height:44px;padding:8px 12px;border-radius:10px;border:2px solid var(--line);background:var(--paper);font-size:16px}
+.funnel{display:grid;gap:8px}
+.fn{display:grid;grid-template-columns:150px minmax(0,1fr) 70px;gap:10px;align-items:center;font-size:15px}
+.fn .tr{height:26px;background:var(--panel);border-radius:6px;overflow:hidden}
+.fn .tr i{display:block;height:100%;width:0;transition:width .9s cubic-bezier(.2,.8,.2,1)}
+.fn b{text-align:right;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+.note{font-size:13px;color:var(--muted);border-left:3px solid var(--orange);padding-left:10px}
+details{background:var(--panel);border-radius:12px;padding:12px 16px}
+summary{cursor:pointer;font-weight:700;min-height:28px}
+textarea{width:100%;font-family:var(--mono);font-size:14px;min-height:120px}
+
+/* cert */
+.cert img{width:100%;height:auto;border-radius:10px;box-shadow:0 20px 50px -25px rgba(10,16,48,.5)}
+
+/* overlays */
+#modal{position:fixed;inset:0;z-index:50;display:none;place-items:center;background:rgba(10,16,48,.6);padding:16px}
+#modal.on{display:grid}
+.dlg{background:var(--bg);border-radius:18px;max-width:520px;width:100%;padding:28px;max-height:92vh;overflow:auto}
+.dlg h2{margin-bottom:8px}
+#toasts{position:fixed;right:16px;bottom:16px;z-index:60;display:grid;gap:8px;max-width:min(380px,calc(100vw - 32px))}
+.toast{background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;font-weight:700;display:flex;gap:10px;align-items:center;animation:pop .25s ease-out;box-shadow:0 10px 30px -10px rgba(0,0,0,.4)}
+.toast.badge-t{background:var(--orange);color:#0a1030}
+.xpf{position:fixed;z-index:70;pointer-events:none;font-family:var(--disp);font-weight:700;font-size:28px;color:var(--orange);text-shadow:0 1px 0 #0a1030;animation:xpf .9s ease-out forwards}
+@keyframes xpf{to{transform:translateY(-50px);opacity:0}}
+.foot{border-top:1px solid var(--line);color:var(--muted);font-size:14px}
+.foot .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center}
+
+@media(max-width:900px){
+.hero .wrap,.shift,.calls,.grid2,.sim{grid-template-columns:minmax(0,1fr)}
+.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+.mail{grid-template-columns:minmax(0,1fr)}
+.mlist{display:flex;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line)}
+.mi{min-width:220px;border-right:1px solid var(--line);border-bottom:0}
+.facts{grid-template-columns:minmax(0,1fr)}
+.screen{height:540px}
+}
+@media(max-width:600px){
+.nav a{padding:8px 9px;font-size:14px}.lvl{min-width:110px}
+.lane{grid-template-columns:52px minmax(0,1fr)}.lane .chip{grid-column:2;justify-self:start}
+.duel{grid-template-columns:minmax(0,1fr)}
+.hbar{grid-template-columns:minmax(0,1fr) 56px}.hbar .tr{grid-column:1/-1;grid-row:2}
+.fn{grid-template-columns:110px minmax(0,1fr) 54px;font-size:14px}
+.lb .hide{display:none}.tk-h{display:none}.top{position:static}
+.stats b{font-size:24px}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></symbol>
+<symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9m-3 3 3 3m-6 0 2 2"/></symbol>
+<symbol id="i-phone" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></symbol>
+<symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-hook" viewBox="0 0 24 24"><path d="M14 3v10a5 5 0 0 1-10 0v-2l3 3"/><circle cx="14" cy="3" r="1"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></symbol>
+<symbol id="i-scan" viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3m8 0h3a1 1 0 0 1 1 1v3m0 8v3a1 1 0 0 1-1 1h-3m-8 0H5a1 1 0 0 1-1-1v-3M4 12h16"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.5"/></symbol>
+<symbol id="i-door" viewBox="0 0 24 24"><path d="M5 21V4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v17M3 21h18"/><circle cx="15" cy="12" r="1"/></symbol>
+<symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></symbol>
+<symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></symbol>
+<symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM17 9l5 6m0-6-5 6"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+</svg>
+
+<header class="top">
+  <a class="brand" href="#home" aria-label="Checkpoint home">
+    <svg class="ic" style="width:28px;height:28px" viewBox="0 0 24 24"><use href="#i-scan"/></svg>
+    <span>Checkpoint <small>Orontes Bank</small></span>
+  </a>
+  <nav class="nav" aria-label="Main">
+    <a href="#home" data-v="home">Lanes</a>
+    <a href="#leaderboard" data-v="leaderboard">Leaderboard</a>
+    <a href="#dashboard" data-v="dashboard">CISO dashboard</a>
+    <a href="#certificate" data-v="certificate">Certificate</a>
+  </nav>
+  <div class="hud">
+    <div class="lvl"><b><span id="hl">Trainee</span><span id="hx">0 XP</span></b><div class="bar"><i id="hb"></i></div></div>
+    <button class="iconbtn" id="snd" aria-label="Sound on" title="Sound"><svg class="ic"><use href="#i-sound"/></svg></button>
+  </div>
+</header>
+<main id="app" tabindex="-1"></main>
+<footer class="foot band"><div class="wrap">
+  <span>Orontes Bank is a fictional company built for an ITM 401 project. Campaign figures on the CISO dashboard are sample data.</span>
+  <button class="btn gh" id="reset">Reset my progress</button>
+</div></footer>
+<div id="modal" role="dialog" aria-modal="true"><div class="dlg" id="dlg"></div></div>
+<div id="toasts" aria-live="polite"></div>
+
+<script>
+{
+/* ---------- config and state ---------- */
+const CO={name:'Orontes Bank',domain:'orontesbank.com'};
+const KEY='checkpoint-orontes-v1';
+const DEPTS=['Retail Branches','Treasury & Finance','IT & Digital','HR & Admin','Customer Care','Compliance & Risk'];
+const HEAD={'Retail Branches':140,'Treasury & Finance':45,'IT & Digital':50,'HR & Admin':30,'Customer Care':110,'Compliance & Risk':45};
+const LEVELS=[{n:'Trainee',x:0},{n:'Screener',x:350},{n:'Analyst',x:900},{n:'Sentinel',x:1500},{n:'Human Firewall',x:2000}];
+const fresh=()=>({mode:'quick',name:'',dept:'',xp:0,badges:[],done:{inbox:false,pw:false,calls:false,speed:false},inbox:{},pw:{goal:false,duel:{},quiz:{}},calls:{},speed:{best:0,plays:0,maxCombo:0},snd:true,certId:''});
+let S=fresh();
+try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);S=Object.assign(fresh(),o);S.done=Object.assign(fresh().done,o.done||{});S.pw=Object.assign(fresh().pw,o.pw||{});S.speed=Object.assign(fresh().speed,o.speed||{});}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(typeof publish==='function')publish();};
+const quick=()=>true;
+const WORD=['Zero','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen'];
+const word=n=>WORD.at(n)||String(n);
+const mails=()=>quick()?EMAILS.filter(e=>['e1','e2','e3','e8'].includes(e.id)):EMAILS;
+const duelIdx=()=>quick()?[0,2,3]:[0,1,2,3,4];
+const quizIdx=()=>quick()?[1,2,5]:[0,1,2,3,4,5];
+const scenKeys=()=>quick()?['desk','chat']:['desk','door','chat'];
+const speedSet=()=>quick()?SPEED.filter((_,i)=>[0,1,2,3,5,7,8,9,13,14].includes(i)):SPEED;
+const badges=()=>quick()?BADGES.filter(b=>b.id!=='door'):BADGES;
+const myBadges=()=>S.badges.filter(id=>badges().some(b=>b.id===id)).length;
+const shiftMins=()=>quick()?'about 8 minutes':'about 25 minutes';
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const first=()=>esc(S.name||'there');
+const app=$('#app');
+let teardown=[];
+let px=innerWidth/2,py=innerHeight/2;
+document.addEventListener('pointerdown',e=>{px=e.clientX;py=e.clientY},true);
+
+/* ---------- sound ---------- */
+let ac=null;
+function sfx(k){
+  if(!S.snd)return;
+  try{
+    ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    const seq={good:[[660,.07],[880,.1]],bad:[[220,.12],[160,.18]],flag:[[1040,.05]],badge:[[523,.08],[659,.08],[784,.08],[1046,.16]],tick:[[1400,.02]],level:[[392,.1],[523,.1],[659,.1],[784,.22]],tap:[[520,.03]]}[k]||[[440,.05]];
+    let t=ac.currentTime;
+    for(const [f,d] of seq){const o=ac.createOscillator(),g=ac.createGain();o.type=k==='bad'?'sawtooth':'triangle';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.12,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.02);t+=d*.9;}
+  }catch(e){}
+}
+function setSnd(){const b=$('#snd');b.innerHTML=`<svg class="ic"><use href="#i-${S.snd?'sound':'mute'}"/></svg>`;b.setAttribute('aria-label',S.snd?'Sound on':'Sound off');}
+$('#snd').addEventListener('click',()=>{S.snd=!S.snd;save();setSnd();sfx('tap')});
+
+/* ---------- XP, levels, badges ---------- */
+const lvlOf=x=>{let i=0;LEVELS.forEach((l,j)=>{if(x>=l.x)i=j});return {i,...LEVELS[i],next:LEVELS[i+1]}};
+function hud(){
+  const L=lvlOf(S.xp);$('#hl').textContent=L.n;$('#hx').textContent=S.xp.toLocaleString()+' XP';
+  const pct=L.next?(S.xp-L.x)/(L.next.x-L.x)*100:100;$('#hb').style.width=pct+'%';
+}
+function floatXP(n){const d=document.createElement('div');d.className='xpf';d.textContent=(n>0?'+':'')+n+' XP';d.style.left=(px-20)+'px';d.style.top=(py-30)+'px';document.body.appendChild(d);setTimeout(()=>d.remove(),950);}
+function gain(n,lane){
+  if(n<=0)return 0;
+  if(lane&&S.done[lane]){return 0;}
+  const before=lvlOf(S.xp).i;S.xp+=n;save();hud();floatXP(n);
+  const L=lvlOf(S.xp);if(L.i>before){sfx('level');setTimeout(()=>toast(`Level up: you're now ${L.n}`,'badge-t','star'),300);}
+  return n;
+}
+const BADGES=[
+ {id:'eagle',n:'Eagle eye',d:'Tag every red flag in one phishing email',i:'eye'},
+ {id:'hook',n:'Hook dodger',d:'Report every phishing email',i:'hook'},
+ {id:'calm',n:'No false alarms',d:'Clear every genuine email',i:'shield'},
+ {id:'xray',n:'Inspector',d:'Use X-ray on every email',i:'scan'},
+ {id:'vault',n:'Vault keeper',d:'Build a password that lasts a century',i:'lock'},
+ {id:'mfa',n:'Push back',d:'Ace the passwords and MFA quiz',i:'key'},
+ {id:'callback',n:'Call back',d:'Beat the fake help desk cleanly',i:'phone'},
+ {id:'door',n:'Door guard',d:'Stop the tailgater at the door',i:'door'},
+ {id:'combo',n:'Combo x8',d:'Eight right in a row in the speed round',i:'bolt'},
+ {id:'grad',n:'Human firewall',d:'Finish all four lanes',i:'star'}];
+function award(id){if(S.badges.includes(id))return;S.badges.push(id);save();const b=BADGES.find(x=>x.id===id);sfx('badge');toast(`Badge unlocked: ${b.n}`,'badge-t',b.i);}
+function toast(msg,cls='',icon='check'){const t=document.createElement('div');t.className='toast '+cls;t.innerHTML=`<svg class="ic"><use href="#i-${icon}"/></svg><span>${esc(msg)}</span>`;$('#toasts').appendChild(t);setTimeout(()=>t.remove(),3600);}
+function finishLane(l){if(S.done[l])return;S.done[l]=true;save();if(Object.values(S.done).every(Boolean)){award('grad');}}
+function reconcile(){
+  const dec=e=>S.inbox[e.id]&&S.inbox[e.id].decision;
+  if(!S.done.inbox&&mails().every(dec))finishLane('inbox');
+  if(!S.done.pw&&S.pw.goal&&duelIdx().every(i=>S.pw.duel[i]!==undefined)&&quizIdx().every(i=>S.pw.quiz[i]!==undefined))finishLane('pw');
+  if(!S.done.calls&&scenKeys().every(k=>S.calls[k]&&S.calls[k].end))finishLane('calls');
+  if(!S.done.speed&&S.speed.plays>0)finishLane('speed');
+}
+
+/* ---------- modal ---------- */
+function modal(html,onOpen){$('#dlg').innerHTML=html;$('#modal').classList.add('on');onOpen&&onOpen($('#dlg'));const f=$('#dlg').querySelector('input,select,button');f&&f.focus();}
+function closeModal(){$('#modal').classList.remove('on');}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.name&&$('#modal').classList.contains('on'))closeModal();});
+function onboard(){
+  modal(`<h2>Start your shift</h2><p class="muted">Checkpoint trains ${CO.name} staff to screen the threats that get past the email filters. Your progress stays in this browser.</p>
+  <form id="ob"><div class="field"><label for="nm">First name or nickname</label><input id="nm" maxlength="24" autocomplete="off" value="${esc(S.name)}" required></div>
+  <div class="field"><label for="dp">Department</label><select id="dp">${DEPTS.map(d=>`<option ${d===S.dept?'selected':''}>${esc(d)}</option>`).join('')}</select></div>
+  <p class="small muted">Your nickname, department and XP will show on the class leaderboard.</p>
+  <div class="acts"><button class="btn or" type="submit">Start shift</button></div></form>`,d=>{
+    $('#ob',d).addEventListener('submit',e=>{e.preventDefault();const v=$('#nm',d).value.trim();if(!v){$('#nm',d).focus();return;}S.name=v.slice(0,24);S.dept=$('#dp',d).value;publish();if(!S.certId)S.certId='OB-'+Math.random().toString(36).slice(2,8).toUpperCase();save();closeModal();route();sfx('good');});
+  });
+}
+$('#reset').addEventListener('click',()=>{
+  modal(`<h2>Reset your progress?</h2><p>This clears your XP, badges and lane results in this browser. Sample colleagues and dashboard data stay as they are.</p><div class="acts"><button class="btn or" id="yes">Reset progress</button><button class="btn gh" id="no">Keep my progress</button></div>`,d=>{
+    $('#no',d).onclick=closeModal;$('#yes',d).onclick=()=>{const s=S.snd;unpublish();S=fresh();S.snd=s;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}closeModal();hud();location.hash='#home';route();onboard();};
+  });
+});
+
+/* ---------- home ---------- */
+function scannerSVG(){
+  const env=(x,hook)=>`<g transform="translate(${x},0)"><rect x="0" y="176" width="96" height="62" rx="5" fill="#fff" stroke="#c9d2f5" stroke-width="2"/><path d="M2 178l46 32 46-32" fill="none" stroke="#c9d2f5" stroke-width="2"/>${hook?'<rect x="58" y="214" width="30" height="16" rx="3" fill="#dfe5fb"/>':''}</g>`;
+  const xenv=(x,hook)=>`<g transform="translate(${x},0)"><rect x="0" y="176" width="96" height="62" rx="5" fill="rgba(110,136,255,.18)" stroke="#6e88ff" stroke-width="2"/><path d="M2 178l46 32 46-32" fill="none" stroke="#6e88ff" stroke-width="1.5"/><path d="M14 196h40M14 204h56M14 212h30" stroke="#3ad99a" stroke-width="3" stroke-linecap="round" opacity=".85"/>${hook?'<circle class="ping" cx="62" cy="218" r="22" fill="none" stroke="#ff7a1a" stroke-width="3"/><path d="M66 198v18a8 8 0 0 1-16 0v-3l5 5" fill="none" stroke="#ff7a1a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="66" cy="197" r="3" fill="#ff7a1a"/>':''}</g>`;
+  const xs=[-640,-480,-320,-160,0,160,320,480,640];
+  return `<svg class="scan" viewBox="0 70 640 230" role="img" aria-label="Envelopes ride a conveyor belt through an X-ray scanner; inside the scanner one envelope reveals a phishing hook">
+  <defs><clipPath id="out"><path d="M0 0H230V340H0zM410 0H640V340H410z"/></clipPath><clipPath id="win"><rect x="230" y="130" width="180" height="130"/></clipPath>
+  <pattern id="st" width="40" height="22" patternUnits="userSpaceOnUse"><rect width="40" height="22" fill="#0a1030"/><rect width="20" height="22" fill="#18246a"/></pattern></defs>
+  <ellipse cx="320" cy="282" rx="310" ry="10" fill="rgba(0,0,0,.2)"/>
+  <rect x="0" y="240" width="640" height="22" fill="#0a1030"/>
+  <g clip-path="url(#out)"><g class="stripes"><rect x="-40" y="240" width="720" height="22" fill="url(#st)"/></g></g>
+  <rect x="0" y="262" width="640" height="10" fill="#08102e"/>
+  <g clip-path="url(#out)"><g class="belt">${xs.map((x,i)=>env(x,i%2===1)).join('')}</g></g>
+  <path d="M200 270V110a20 20 0 0 1 20-20h200a20 20 0 0 1 20 20v160" fill="#e8ecff"/>
+  <path d="M200 270V110a20 20 0 0 1 20-20h200a20 20 0 0 1 20 20v160" fill="none" stroke="#0a1030" stroke-width="3"/>
+  <rect x="226" y="126" width="188" height="140" rx="6" fill="#0a1030"/>
+  <g clip-path="url(#win)"><rect x="230" y="130" width="180" height="130" fill="#0b1440"/><g class="belt">${xs.map((x,i)=>xenv(x,i%2===1)).join('')}</g>
+  <rect x="230" y="240" width="180" height="20" fill="#16226a"/></g>
+  <rect x="244" y="100" width="72" height="14" rx="4" fill="#1c3ed0"/><circle cx="392" cy="107" r="6" fill="#ff7a1a"/><circle cx="374" cy="107" r="6" fill="#3ad99a"/>
+  <path d="M440 200h40l30-40h90" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="4 6" opacity=".6"/>
+  <g transform="translate(520 120)"><rect width="116" height="34" rx="17" fill="#ff7a1a"/><text x="58" y="22" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="700" font-size="17" fill="#0a1030">Threat found</text></g>
+  </svg>`;
+}
+function home(){
+  const L=lvlOf(S.xp);const pct=L.next?(S.xp-L.x)/(L.next.x-L.x):1;
+  const st=laneStatus();
+  const M=mails(),caught=M.filter(e=>S.inbox[e.id]&&S.inbox[e.id].decision).length;
+  app.innerHTML=`
+  <section class="hero band"><div class="wrap">
+    <div><h1>Screen what the filters miss</h1>
+    <p>Six in ten breaches involve a person: a click, a reply, a held door. Work four lanes of real-world lures built for ${CO.name}, tag the red flags, and earn your place on the leaderboard.</p>
+    <div class="cta"><a class="btn or" href="#${nextLane()}">${S.xp?'Continue your shift':'Start lane 1: the inbox'}</a><a class="btn wh" href="#dashboard">See the CISO dashboard</a></div></div>
+    <div>${scannerSVG()}</div>
+  </div></section>
+  <section class="band"><div class="wrap shift">
+    <div class="card">
+      <div class="me"><svg class="ring" viewBox="0 0 84 84"><circle cx="42" cy="42" r="36" fill="none" stroke="var(--line)" stroke-width="8"/><circle cx="42" cy="42" r="36" fill="none" stroke="var(--orange)" stroke-width="8" stroke-linecap="round" stroke-dasharray="${(226.2*pct).toFixed(1)} 226.2" transform="rotate(-90 42 42)"/><text x="42" y="49" text-anchor="middle" font-family="Barlow Condensed" font-weight="700" font-size="22" fill="currentColor">${L.i+1}/5</text></svg>
+      <div><h3>${first()}</h3><div class="muted small">${esc(S.dept||'No department yet')}</div><div style="margin-top:4px"><span class="chip">${L.n}</span></div></div></div>
+      <p class="small muted" style="margin-top:12px">${L.next?`${(L.next.x-S.xp).toLocaleString()} XP to ${L.next.n}`:'Top level reached'}</p>
+      <div class="stats"><div><b>${S.xp.toLocaleString()}</b><span>XP</span></div><div><b>${myBadges()}/${badges().length}</b><span>badges</span></div><div><b>${caught}/${M.length}</b><span>emails screened</span></div></div>
+      <button class="btn gh" style="margin-top:14px;width:100%" id="edit">Change name or department</button>
+    </div>
+    <div>
+      <div class="sect"><h2>Your lanes</h2><span class="muted small">About 8 minutes in total</span></div>
+      <div class="lanes">
+        ${laneRow('inbox','1','Lane','Inbox inspector',`${word(M.length)} emails land in your inbox. Use X-ray to see behind the links, tag every red flag, then report or clear.`,st.inbox,'mail')}
+        ${laneRow('passwords','2','Lane','Password vault','Watch a cracking rig attack your password live, pick the stronger of two, and test your MFA instincts.',st.pw,'key')}
+        ${laneRow('calls','3','Lane','The call',quick()?'A fake help desk and a "CEO" on chat. Every choice moves the risk meter.':'A fake help desk, a tailgater and a "CEO" on chat. Every choice moves the risk meter.',st.calls,'phone')}
+        ${laneRow('speed','4','Lane','Speed screen',`${word(speedSet().length)} links and senders, five seconds each. Safe or threat? Swipe or use the arrow keys.`,st.speed,'bolt')}
+      </div>
+    </div>
+  </div></section>
+  <section class="band" style="padding-top:0"><div class="wrap">
+    <div class="sect"><h2>Badges</h2><span class="muted small">${myBadges()} of ${badges().length} unlocked</span></div>
+    <div class="badges">${badges().map(b=>`<div class="badge ${S.badges.includes(b.id)?'on':''}"><div class="bi"><svg class="ic"><use href="#i-${b.i}"/></svg></div><div><b>${b.n}</b><span>${b.d}</span></div></div>`).join('')}</div>
+  </div></section>
+  <section class="band" style="padding-top:0"><div class="wrap">
+    <div class="facts">
+      <div><b>62%</b><p>of breaches in the 2026 Verizon DBIR involved the human element: errors, clicks and cons.</p><a href="https://www.verizon.com/business/resources/reports/dbir/">Verizon DBIR 2026</a></div>
+      <div><b>33% to 4%</b><p>Simulated phishing click rate before training, and after a year of ongoing training, across 14.5 million users.</p><a href="https://www.knowbe4.com/press/knowbe4-report-reveals-security-training-reduces-global-phishing-click-rates-by-86">KnowBe4 benchmark 2025</a></div>
+      <div><b>$10.41M</b><p>Average cost of a Middle East breach that started with phishing, voice or SMS phishing included.</p><a href="https://mea.newsroom.ibm.com/codb-me-findings-2026">IBM Cost of a Data Breach 2026</a></div>
+    </div>
+  </div></section>`;
+  $('#edit').onclick=onboard;
+}
+function laneRow(h,n,lab,t,d,s,ic){return `<a class="lane" href="#${h}"><div class="no">${lab}<b>${n}</b></div><div><h3>${t}</h3><p>${d}</p></div><span class="chip ${s.c}">${s.done?'<svg class="ic" style="width:14px;height:14px"><use href="#i-check"/></svg>':''}${s.t}</span></a>`;}
+function laneStatus(){
+  const M=mails(),ib=M.filter(e=>S.inbox[e.id]&&S.inbox[e.id].decision).length;
+  const pw=(S.pw.goal?1:0)+(duelIdx().every(i=>S.pw.duel[i]!==undefined)?1:0)+(quizIdx().every(i=>S.pw.quiz[i]!==undefined)?1:0);
+  const K=scenKeys(),cl=K.filter(k=>S.calls[k]&&S.calls[k].end).length;
+  const f=(done,part,tot,lbl)=>done?{done:1,c:'done',t:'Complete'}:part?{c:'part',t:`${part}/${tot} ${lbl}`}:{c:'',t:'Not started'};
+  return {inbox:f(S.done.inbox,ib,M.length,'emails'),pw:f(S.done.pw,pw,3,'parts'),calls:f(S.done.calls,cl,K.length,'calls'),speed:S.done.speed?{done:1,c:'done',t:`Best ${S.speed.best}`}:{c:'',t:'Not started'}};
+}
+function nextLane(){if(!S.done.inbox)return'inbox';if(!S.done.pw)return'passwords';if(!S.done.calls)return'calls';if(!S.done.speed)return'speed';return'certificate';}
+
+/* ---------- lane 1: inbox ---------- */
+const EMAILS=[
+{id:'e1',phish:true,name:'IT Service Desk',av:'IT',addr:'it-servicedesk@orontes-bank.co',time:'08:12',subject:'Action required: mailbox will be suspended in 2 hours',preview:'Our monitoring system has detected that your mailbox has exceeded…',
+ xr:[['bad','Sent from outside Orontes Bank'],['bad','Domain registered 3 days ago'],['','SPF pass for orontes-bank.co, not orontesbank.com']],
+ body:`<p><span data-flag="greet">Dear Employee,</span></p><p>Our monitoring system has detected that your mailbox has exceeded its storage quota. <span data-flag="urgent">To avoid permanent suspension within the next 2 hours</span>, you are required to re-validate your account immediately.</p><p class="cta"><a class="lnk btnlink" data-href="https://orontes-bank.co.mail-verify.top/owa/login">Re-validate mailbox</a><span class="dest" data-flag="link">https://orontes-bank.co.mail-verify.top/owa/login</span></p><p><span data-flag="threat">Failure to comply will result in the loss of all stored emails and access to banking systems.</span></p><p>Regards,<br>IT Service Desk<br>Orontes Bank</p>`,
+ flags:{sender:['Lookalike domain','orontes-bank.co is not orontesbank.com. Attackers register near-miss domains with an extra hyphen or a different ending.'],greet:['Generic greeting','Our own IT team knows your name. "Dear Employee" usually means a mass mailing.'],urgent:['Deadline pressure','Two hours, or else. Urgency is there to stop you thinking.'],link:['Link goes somewhere else','The button reads like a mailbox page, but the real domain is mail-verify.top. Everything before it is decoration.'],threat:['Threat of loss','Threatening to delete your mail is a lever, not a policy.']},
+ lesson:'Credential harvesting: the page behind that button would copy your username and password the moment you type them.'},
+{id:'e2',phish:false,name:'Rana Khoury, HR',av:'RK',addr:'rana.khoury@orontesbank.com',time:'08:40',subject:'Benefits enrollment for 2027 closes 18 December',preview:'The benefits enrollment window for 2027 is open until Friday…',
+ xr:[['ok','Internal sender'],['ok','SPF and DKIM pass for orontesbank.com'],['ok','Link stays on intranet.orontesbank.com']],
+ body:`<p>Hi {name},</p><p>The benefits enrollment window for 2027 is open until Friday 18 December. If you're happy with your current medical plan you don't need to do anything; it rolls over automatically.</p><p>If you want to add a dependant or switch plans, the comparison sheet is on the HR page of the intranet: <a class="lnk" data-href="https://intranet.orontesbank.com/hr/benefits-2027">intranet.orontesbank.com/hr/benefits-2027</a><span class="dest ok">https://intranet.orontesbank.com/hr/benefits-2027</span></p><p>Happy to walk anyone through it. Drop by HR on the 3rd floor or call me on ext. 2214.</p><p>Rana Khoury<br>HR Business Partner</p>`,
+ good:['Sent from orontesbank.com and passes authentication','A reasonable deadline with no threat attached','The link text and the real destination match','Offers a way to check in person or by phone'],
+ lesson:'Genuine emails exist. Reporting everything clogs the security queue, so clearing real mail is part of the job.'},
+{id:'e3',phish:true,name:'Karim Haddad',av:'KH',addr:'karim.haddad@orontes-exec.com',replyTo:'k.haddad.office@quickmail.co',time:'09:03',subject:'Quick favour, confidential',preview:'Are you at your desk? I need you to keep this strictly between us…',
+ xr:[['bad','Sent from outside Orontes Bank'],['bad','Domain registered 9 days ago'],['bad','No SPF record']],
+ body:`<p>{name}, are you at your desk?</p><p><span data-flag="secret">I need you to keep this strictly between us for now.</span> We are closing an acquisition and <span data-flag="money">a deposit of USD 48,500 has to go out before 3 PM today</span>.</p><p><span data-flag="bypass">Don't route it through the usual approval chain, I will sign it off tomorrow morning.</span> <span data-flag="nocall">I'm in back-to-back board meetings so email only please, no calls.</span></p><p>Reply and I'll send you the beneficiary details.</p><p>Karim<br><span class="fine">Sent from my mobile</span></p>`,
+ flags:{sender:['Executive on an outside domain','The CEO writes from orontesbank.com. orontes-exec.com was registered last week.'],replyto:['Replies go elsewhere','Hit Reply and your answer goes to quickmail.co, not to the bank.'],secret:['Secrecy','"Keep this between us" cuts you off from colleagues who would spot the scam.'],money:['Money plus a deadline','A specific sum due today is the core of business email compromise.'],bypass:['Skip the controls','Any request to bypass approvals is a red flag on its own, whoever it comes from.'],nocall:['Avoids a call','A quick call would end the con, so the attacker rules it out up front.']},
+ lesson:'CEO fraud, also called business email compromise. The fix is boring and reliable: verify any payment request by calling a number you already have.'},
+{id:'e4',phish:false,name:'IT Operations',av:'IO',addr:'it-ops@orontesbank.com',time:'10:15',subject:'Core banking maintenance: Saturday 02:00 to 04:00',preview:'The core banking system will be offline for scheduled maintenance…',
+ xr:[['ok','Internal sender'],['ok','SPF and DKIM pass'],['ok','Change ref. matches the change calendar']],
+ body:`<p>Hello everyone,</p><p>The core banking system will be offline for scheduled maintenance on Saturday 12 December from 02:00 to 04:00 Beirut time. Branch systems and online banking will show a maintenance page during that window.</p><p>No action is needed from you. You won't be asked to sign in, reset anything or install software because of this work.</p><p>Live status during the window: <a class="lnk" data-href="https://status.orontesbank.com">status.orontesbank.com</a><span class="dest ok">https://status.orontesbank.com</span></p><p>IT Operations<br>Change ref. CHG-20931</p>`,
+ good:['Internal sender with passing authentication','Says plainly that no action or sign-in is needed','Status link stays on orontesbank.com','Includes a change reference you can look up'],
+ lesson:'Real IT notices tell you what will happen and ask nothing of you. Attackers copy this format, so check the domain anyway.'},
+{id:'e5',phish:true,name:'Cedar Office Supplies',av:'CO',addr:'accounts@cedar-office-supplies.net',time:'11:27',subject:'FINAL NOTICE: overdue invoice INV-88231',preview:'This is the FINAL reminder before your account is referred to…',
+ xr:[['bad','Sent from outside Orontes Bank'],['bad','Not in the vendor register'],['bad','Attachment is a web page, not a PDF']],
+ attach:{name:'INV-88231.pdf.html',size:'14 KB',real:'Real file type: HTML web page with a sign-in form'},
+ body:`<p>Hello,</p><p><span data-flag="final">This is the FINAL reminder before your account is referred to our collections agency.</span> Invoice INV-88231 for USD 3,940 is now 45 days overdue.</p><p><span data-flag="open">Please open the attached invoice in your browser and sign in to view the secure document.</span></p><p><span data-flag="bank">Note that our bank details have changed. Kindly use the new account shown in the invoice for payment.</span></p><p>Best regards,<br>Accounts Receivable<br>Cedar Office Supplies</p>`,
+ flags:{sender:['Unknown supplier','Nobody at the bank has dealt with this company. Check the vendor register before you open anything.'],final:['Collections threat','Fear of a debt collector is meant to rush you past the details.'],open:['Sign in to read an invoice','Invoices do not need your password. That request is the whole trap.'],bank:['Changed bank details','New payment details by email must be verified by phone with a known contact. This is how invoice fraud is paid out.'],attach:['Double file extension','INV-88231.pdf.html is a web page dressed as a PDF. It opens a fake sign-in form in your browser.']},
+ lesson:'Invoice fraud combines two tricks: a credential-stealing attachment and a quiet change of bank details.'},
+{id:'e6',phish:true,name:'Karim Haddad (via DocuDrop)',av:'DD',addr:'no-reply@docudrop-share.net',time:'12:48',subject:'Karim Haddad shared "Q4 Bonus Allocation 2026" with you',preview:'Karim Haddad shared a file with you. To view this document, sign in…',
+ xr:[['bad','Sent from outside Orontes Bank'],['bad','Orontes Bank does not use DocuDrop'],['bad','Link domain: orontes-sso.click']],
+ body:`<div class="share"><div class="share-ic">XLSX</div><div><b>Karim Haddad</b> shared a file with you<br><span data-flag="lure">Q4 Bonus Allocation 2026 (CONFIDENTIAL).xlsx</span></div></div><p><span data-flag="creds">To view this document, sign in with your Orontes Bank email address and password.</span></p><p class="cta"><a class="lnk btnlink" data-href="https://docudrop-share.net.orontes-sso.click/auth">Open document</a><span class="dest" data-flag="link">https://docudrop-share.net.orontes-sso.click/auth</span></p><p class="fine"><span data-flag="expiry">This link expires in 24 hours.</span> DocuDrop secure file sharing.</p>`,
+ flags:{sender:['Display name is not an address','Anyone can type "Karim Haddad" as a display name. The mail came from docudrop-share.net, a service the bank does not use.'],lure:['Too tempting to ignore','Colleagues’ bonuses: a file almost anyone would want to open.'],creds:['Asks for your work password','The bank’s own file share never asks you to sign in from an email.'],link:['Real domain is orontes-sso.click','Read a web address from the right: the part just before the first single slash is who you’re really visiting.'],expiry:['Expiry pressure','A 24-hour clock pushes you to act now and check later.']},
+ lesson:'File-share lures copy notification emails from real services. Open shared files from the app you already use, never from the email.'},
+{id:'e7',phish:false,name:'Payroll Team',av:'PT',addr:'payroll@orontesbank.com',time:'14:05',subject:'Your November payslip is available',preview:'Your payslip for November 2026 is now available in the HR portal…',
+ xr:[['ok','Internal sender'],['ok','SPF and DKIM pass'],['ok','Link stays on hr.orontesbank.com']],
+ body:`<p>Dear {name},</p><p>Your payslip for November 2026 is now available in the HR portal. Salaries were credited on 28 November as usual.</p><p>View it in the HR portal: <a class="lnk" data-href="https://hr.orontesbank.com/payslips">hr.orontesbank.com/payslips</a><span class="dest ok">https://hr.orontesbank.com/payslips</span></p><p>For questions about deductions, reply to this email or call Payroll on ext. 2290.</p><p>Payroll Team<br>Orontes Bank</p>`,
+ good:['The same email arrives every month','Internal sender, authentication passes','The link goes to the real HR subdomain','No threat, no deadline, no request for codes'],
+ lesson:'Even when an email is genuine, opening the portal from your own bookmark is the habit that never fails.'},
+{id:'e8',phish:true,name:'Orontes Bank Security',av:'OS',addr:'alerts@orontesbank-security.com',time:'15:31',subject:'New sign-in to your account from a Windows device',preview:'We noticed a new sign-in to your Orontes Bank account…',
+ xr:[['bad','Sent from outside Orontes Bank'],['bad','Domain registered 5 days ago'],['bad','Link domain: orontesbank-security.com']],
+ body:`<h3 style="font-family:inherit;font-size:20px;margin-bottom:8px">New sign-in detected</h3><table class="kv"><tr><td>Device</td><td>Windows 11, Chrome</td></tr><tr><td>Location</td><td><span data-flag="loc">Rotterdam, Netherlands</span></td></tr><tr><td>Time</td><td>Today, 03:14</td></tr></table><p><span data-flag="fear">If this wasn't you, your account may be compromised. Secure it immediately to avoid losing access.</span></p><p class="cta"><a class="lnk btnlink" data-href="https://orontesbank-security.com/secure?u=you">Secure my account</a><span class="dest" data-flag="link">https://orontesbank-security.com/secure?u=you</span></p><p><span data-flag="code">You will be asked to confirm your identity with the 6-digit code we send to your phone.</span></p><p>Orontes Bank Security Team</p>`,
+ flags:{sender:['A hyphen makes a new domain','orontesbank-security.com belongs to whoever registered it, not to the bank.'],loc:['Alarming detail','A sign-in from abroad at 3 AM is chosen to scare you into clicking.'],fear:['Fear of lockout','"Secure it immediately" turns your caution against you.'],link:['Link to the lookalike domain','The button goes to orontesbank-security.com, the same fake domain.'],code:['Wants your MFA code','A code typed into this page lets the attacker finish signing in as you. Security never asks for it.']},
+ lesson:'Fake security alerts are the cleverest lure: they use your own vigilance against you. Report them and sign in from your bookmark.'}];
+
+function inbox(){
+  const L=mails();
+  let cur=Math.max(0,L.findIndex(e=>!(S.inbox[e.id]&&S.inbox[e.id].decision)));
+  let xray=false;
+  app.innerHTML=`<section class="lh"><div class="wrap"><div><h2>Lane 1: Inbox inspector</h2><p>Click anything suspicious to tag it. Press X-ray to see real link destinations and sender checks. Never click the links themselves.</p></div><div class="prog" id="prog"></div></div></section>
+  <section class="mail"><nav class="mlist" id="ml" aria-label="Inbox"></nav><article class="mread" id="mr"></article></section>`;
+  const R=id=>S.inbox[id]||(S.inbox[id]={flags:[],xray:false});
+  const drawProg=()=>{$('#prog').innerHTML=`<span style="margin-right:6px">${L.filter(e=>S.inbox[e.id]&&S.inbox[e.id].decision).length}/${L.length}</span>`+L.map((e,i)=>{const r=S.inbox[e.id];return `<i class="${r&&r.decision?(r.correct?'ok':'no'):(i===cur?'cur':'')}"></i>`}).join('');};
+  const drawList=()=>{$('#ml').innerHTML=L.map((e,i)=>{const r=S.inbox[e.id];const d=r&&r.decision;return `<button class="mi ${d?'':'unread'}" data-i="${i}" aria-current="${i===cur}"><b>${esc(e.name)}<span>${e.time}</span></b><span class="s">${esc(e.subject)}</span><span class="pv">${esc(e.preview)}</span>${d?`<span class="tag chip ${r.correct?'done':'part'}">${r.decision==='phish'?'Reported':r.decision==='safe'?'Cleared':'Clicked'}</span>`:''}</button>`}).join('');
+    $$('.mi',$('#ml')).forEach(b=>b.onclick=()=>{cur=+b.dataset.i;xray=false;drawList();drawRead();drawProg();});};
+  const drawRead=()=>{
+    const e=L[cur],r=R(e.id),dec=r.decision;
+    const nflags=e.flags?Object.keys(e.flags).length:0;
+    const body=e.body.replaceAll('{name}',first());
+    $('#mr').innerHTML=`
+      <div class="rtool"><button class="xbtn" id="xb" aria-pressed="${xray}"><svg class="ic"><use href="#i-scan"/></svg>X-ray <kbd>X</kbd></button>
+      <span class="small muted" id="fc">${dec?'':'Flags tagged: '+r.flags.length}</span></div>
+      <div id="rv" class="${xray?'xray':''}" style="display:flex;flex-direction:column;gap:14px;position:relative">
+        <h2 class="subj">${esc(e.subject)}</h2>
+        <div class="from"><div class="av">${e.av}</div><div><b>${esc(e.name)}</b> <span class="addr" ${e.flags&&e.flags.sender?'data-flag="sender"':''}>&lt;${esc(e.addr)}&gt;</span><div class="small muted">To: you@${CO.domain}, today ${e.time}</div></div></div>
+        <div class="xinfo">${e.xr.map(([k,t])=>`<span class="xc ${k}">${esc(t)}</span>`).join('')}${e.replyTo?`<span class="xc bad" data-flag="replyto">Reply-to: ${esc(e.replyTo)}</span>`:''}</div>
+        <div class="rbody" id="rb">${body}${e.attach?`<div class="att"><div class="fi">PDF</div><div><b>${esc(e.attach.name)}</b><div class="small muted">${e.attach.size}</div></div><span class="real" data-flag="attach">${esc(e.attach.real)}</span></div>`:''}</div>
+        <div class="sbar" id="sb"></div>
+      </div>
+      <div class="acts" id="acts">${dec?'':`<button class="btn or" id="rep"><svg class="ic"><use href="#i-hook"/></svg>Report phish <kbd>R</kbd></button><button class="btn gr" id="clr"><svg class="ic"><use href="#i-check"/></svg>Mark safe <kbd>S</kbd></button>`}</div>
+      <div id="deb"></div>`;
+    // restore found flags
+    r.flags.forEach(f=>{const el=$(`[data-flag="${f}"]`,$('#mr'));el&&el.classList.add('found');});
+    $('#xb').onclick=toggleX;
+    if(!dec){$('#rep').onclick=()=>decide('phish');$('#clr').onclick=()=>decide('safe');}
+    else showDeb();
+    const rv=$('#rv');
+    rv.addEventListener('click',ev=>{
+      const a=ev.target.closest('.lnk');
+      if(a){ev.preventDefault();if(dec){toast('Link disabled after screening');return;}
+        if(e.phish){decide('clicked');}else{toast('Genuine link. Opening the site from your bookmark is still the safer habit.');}
+        return;}
+      const f=ev.target.closest('[data-flag]');
+      if(dec)return;
+      if(f&&e.flags&&e.flags[f.dataset.flag]){tagFlag(f);return;}
+      const rect=rv.getBoundingClientRect();const m=document.createElement('span');m.className='miss';m.style.left=(ev.clientX-rect.left)+'px';m.style.top=(ev.clientY-rect.top)+'px';rv.style.position='relative';rv.appendChild(m);setTimeout(()=>m.remove(),500);
+    });
+    $$('.lnk',rv).forEach(a=>{a.addEventListener('mouseenter',()=>{const sb=$('#sb');sb.textContent=a.dataset.href;sb.classList.add('on');});a.addEventListener('mouseleave',()=>$('#sb').classList.remove('on'));a.addEventListener('focus',()=>{const sb=$('#sb');sb.textContent=a.dataset.href;sb.classList.add('on');});a.setAttribute('tabindex','0');});
+  };
+  function toggleX(){xray=!xray;const e=L[cur];const r=R(e.id);if(xray&&!r.xray){r.xray=true;save();}$('#xb').setAttribute('aria-pressed',xray);$('#rv').classList.toggle('xray',xray);sfx('tap');}
+  function tagFlag(el){
+    const e=L[cur],r=R(e.id),k=el.dataset.flag;
+    if(r.flags.includes(k)){return;}
+    r.flags.push(k);save();el.classList.add('found');sfx('flag');gain(25,'inbox');
+    const rv=$('#rv'),a=el.getBoundingClientRect(),b=rv.getBoundingClientRect();
+    const p=document.createElement('span');p.className='pin';p.textContent=e.flags[k][0];p.style.left=Math.min(Math.max(a.left-b.left+a.width/2,70),b.width-70)+'px';p.style.top=(a.top-b.top)+'px';rv.appendChild(p);setTimeout(()=>p.remove(),1800);
+    $('#fc').textContent='Flags tagged: '+r.flags.length;
+    if(r.flags.length===Object.keys(e.flags).length){award('eagle');}
+  }
+  function decide(kind){
+    const e=L[cur],r=R(e.id);if(r.decision)return;
+    r.decision=kind;r.correct=kind==='clicked'?false:(kind==='phish')===e.phish;save();
+    if(r.correct){sfx('good');gain(100,'inbox');}else sfx('bad');
+    drawRead();drawList();drawProg();
+    const all=L.every(x=>S.inbox[x.id]&&S.inbox[x.id].decision);
+    if(all){
+      const ph=L.filter(x=>x.phish),lg=L.filter(x=>!x.phish);
+      if(ph.every(x=>S.inbox[x.id].decision==='phish'))award('hook');
+      if(lg.every(x=>S.inbox[x.id].decision==='safe'))award('calm');
+      if(L.every(x=>S.inbox[x.id].xray))award('xray');
+      finishLane('inbox');
+      setTimeout(inboxSummary,700);
+    }
+  }
+  function showDeb(){
+    const e=L[cur],r=R(e.id);
+    const win=r.correct;
+    let title=win?(e.phish?'Caught it':'Correctly cleared'):(r.decision==='clicked'?'You clicked the link':e.phish?'That one got through':'False alarm');
+    let msg=r.decision==='clicked'?'In a real attack, this is the moment the fake page loads. Hover or use X-ray to read where a link goes; never click to find out.':(win?'':(e.phish?'You marked a phishing email as safe.':'This email was genuine. Over-reporting slows the security team down.'));
+    let list='';
+    if(e.phish){list=`<ul class="fl">${Object.entries(e.flags).map(([k,[t,d]])=>{const y=r.flags.includes(k);return `<li><span class="dot ${y?'y':'n'}">${y?'&#10003;':''}</span><div><b>${esc(t)}</b>${esc(d)}</div></li>`}).join('')}</ul><p class="small muted">You tagged ${r.flags.length} of ${Object.keys(e.flags).length} red flags.</p>`;}
+    else{list=`<ul class="fl">${e.good.map(g=>`<li><span class="dot g">&#10003;</span><div>${esc(g)}</div></li>`).join('')}</ul>`;}
+    const nxt=L.findIndex(x=>!(S.inbox[x.id]&&S.inbox[x.id].decision));
+    $('#deb').innerHTML=`<div class="deb ${win?'win':'lose'}"><h3>${title}</h3>${msg?`<p>${msg}</p>`:''}<p><b>${e.phish?'The red flags':'Why it was genuine'}</b></p>${list}<p class="note">${esc(e.lesson)}</p>${nxt>=0?`<button class="btn co" id="nx">Next email</button>`:`<a class="btn co" href="#passwords">Go to lane 2</a>`}</div>`;
+    const nb=$('#nx');if(nb)nb.onclick=()=>{cur=nxt;xray=false;drawList();drawRead();drawProg();$('#mr').scrollIntoView({block:'start'});};
+  }
+  function inboxSummary(){
+    const ph=L.filter(x=>x.phish);const right=L.filter(x=>S.inbox[x.id].correct).length;
+    const fl=ph.reduce((a,x)=>a+S.inbox[x.id].flags.length,0),ft=ph.reduce((a,x)=>a+Object.keys(x.flags).length,0);
+    modal(`<h2>Inbox screened</h2><p>${right} of ${L.length} decisions right, ${fl} of ${ft} red flags tagged.</p><p class="muted">${right===L.length?'A clean sheet. ':'Open any email in the list to review its debrief. '}Next up: the password vault.</p><div class="acts"><a class="btn or" href="#passwords" id="go">Go to lane 2</a><button class="btn gh" id="stay">Review my inbox</button></div>`,d=>{$('#go',d).onclick=closeModal;$('#stay',d).onclick=closeModal;});
+  }
+  const key=ev=>{if(ev.target.matches('input,textarea,select')||$('#modal').classList.contains('on'))return;const k=ev.key.toLowerCase();if(k==='x')toggleX();else if(k==='r'&&$('#rep'))decide('phish');else if(k==='s'&&$('#clr'))decide('safe');};
+  document.addEventListener('keydown',key);teardown.push(()=>document.removeEventListener('keydown',key));
+  drawProg();drawList();drawRead();
+}
+
+/* ---------- lane 2: passwords ---------- */
+const PASS=[...new Set(`acorn actor adobe agent album alley almond amber anchor angle ankle apple apron arcade arch arrow artist aspen atlas attic autumn avocado badge bagel baker balcony ballet bamboo banana banjo barn barrel basil basket beacon bean beard beaver bedrock beetle bell bench berry bicycle bison blanket blossom bluff boat bonfire bonnet book boot bottle boulder bowl bracket bramble branch brass bread breeze brick bridge brook broom bubble bucket buffalo bugle bundle burrow butter button cabin cactus cake camel camera canal candle canoe canyon captain carbon cargo carpet carrot castle cedar cellar cello chalk chapel cherry chess chestnut chimney chisel cider cinema circle citrus clay cliff clock cloud clover coast cobalt cocoa coconut comet compass copper coral cotton cougar cove coyote crab crane crater crayon creek cricket crown crystal cupboard curtain cushion cymbal dahlia daisy dancer delta denim desert diamond diesel dinner dolphin domino donkey dragonfly drawer dream drum dune eagle easel echo eclipse elbow elder ember emerald engine falcon feather fence fern ferry fiddle field fig finch fjord flame flannel flask fleet flint flute fog forest fork fossil fountain fox frost galaxy garden garlic gazelle gecko geyser ginger glacier glove goblet goose gopher gorilla granite grape gravel grove guitar gull hammer hamster harbor harp hatch hazel heron hickory hill hippo hive honey hook horizon hornet hunter igloo island ivory jacket jaguar jasmine jelly jetty jigsaw jungle kayak kernel kettle kiwi koala ladder lagoon lake lamp lantern lark laurel lava lemon lens lettuce library lighthouse lilac lily lime linen lion lizard llama lobster locket lotus lynx magnet mango maple marble market marsh meadow melon mesa meteor mint mirror mitten moon moose mortar moss motor mountain muffin mural mushroom nectar needle nest nickel noodle nutmeg oak oasis ocean olive onion opal orbit orchard orchid otter owl oyster paddle palace panda panther paper parrot pasta peach peanut pebble pecan pelican pencil pepper piano pickle pigeon pillow pine planet plum pocket pony poppy porch potato prairie prism pumpkin puzzle quail quartz quill rabbit radar radiator radish raft rain raven reef ribbon ridge river robin rocket rose ruby saddle saffron sail salmon sand sapphire satin scarf scooter seal shadow shell shore silk silver sketch sled slate sleep sloth snail snow socket sofa sparrow spider spoon spruce squash squirrel stable stamp star statue steam stone storm stove straw stream sugar summit sunrise swan sweater table tablet talon tangerine teapot temple tent thistle thunder tiger timber toast tomato topaz torch tortoise tower tractor trail tram tree trellis trout trumpet tulip tundra turnip turtle tuxedo umbrella valley vapor velvet violet violin volcano wagon walnut walrus wand wave whale wheat whistle willow window winter wizard wolf wombat yacht yarn yogurt zebra zinc zipper sprout cat dog love family sunny happy brave quiet golden purple orange yellow green crimson silent gentle rapid lucky clever humble jolly mellow noble proud swift tidy windy dusty frosty misty rusty shiny sturdy cozy fuzzy giant tiny bold calm eager fancy grand handy sleeps radio pilot rider sailor singer tailor writer farmer miner glider hiker jogger skater surfer diver juggler poet chef cobbler potter weaver`.split(/\s+/).filter(Boolean))];
+const COMMON=`password 123456 123456789 12345678 12345 qwerty abc123 password1 111111 iloveyou admin welcome monkey dragon letmein football baseball sunshine princess master shadow superman trustno1 hello freedom whatever qazwsx ninja mustang michael charlie batman access login starwars 654321 jordan summer winter spring secret orontes orontesbank bank beirut lebanon changeme default pass test guest`.split(' ');
+const EXTRA=`january february march april may june july august september october november december monday tuesday wednesday thursday friday saturday sunday ali mohammad ahmad maya rana karim sara lara nour omar rami hadi jad tony georges elie joe charbel fatima layla maria john david tripoli sidon tyre byblos jounieh zahle paris london dubai barcelona madrid liverpool arsenal chelsea juventus baby angel family flower music money soccer coffee chocolate cookie computer internet office manager company`.split(' ');
+const STOP=`the and you for are with his her our was not but all can has one two my on in is it to of at me we up so no go do be he an or as by us i`.split(' ');
+const DICT=new Map();
+const put=(w,bits,k)=>{const o=DICT.get(w);if(!o||o.bits>bits)DICT.set(w,{bits,k});};
+STOP.forEach(w=>put(w,3,'stop'));PASS.forEach(w=>put(w,Math.log2(PASS.length),'word'));EXTRA.forEach(w=>put(w,Math.log2(EXTRA.length),'name'));COMMON.forEach((w,i)=>put(w,Math.log2(i+2),'common'));
+const LEET={'0':'o','1':'i','3':'e','4':'a','5':'s','7':'t','@':'a','$':'s'};
+const SEQS=['abcdefghijklmnopqrstuvwxyz','01234567890','qwertyuiop','asdfghjkl','zxcvbnm','1qaz2wsx3edc4rfv','qazwsxedc'];
+const SEQR=SEQS.map(s=>[...s].reverse().join(''));
+function analyze(pw){
+  const n=pw.length;const out={bits:0,pats:[],words:[],len:n,leet:false};
+  if(!n)return out;
+  const lower=pw.toLowerCase(),norm=[...lower].map(c=>LEET[c]||c).join('');
+  const whole=COMMON.indexOf(norm);
+  if(whole>=0){out.leet=norm!==lower;out.bits=Math.log2(whole+2)+(out.leet?1:0)+(pw!==lower?1:0);out.pats.push(`"${pw}" is on every attacker's list of most common passwords`);return out;}
+  let i=0,run='',bits=0,lastSym=null;
+  const flush=()=>{if(!run)return;const v=(run.match(/[aeiouy]/g)||[]).length/run.length;bits+=run.length*((run.length>=4&&v>=.25&&v<=.6)?2.3:4.7);run='';};
+  while(i<n){
+    let best=null;
+    const y=pw.slice(i,i+4);if(/^(19[4-9]\d|20[0-4]\d)$/.test(y))best={len:4,bits:6.3,k:'year',w:y};
+    for(let L=Math.min(20,n-i);L>=1;L--){const s=norm.slice(i,i+L),d=DICT.get(s);if(d&&d.k==='stop'&&!((i===0||!/[a-z]/i.test(pw[i-1]))&&(i+L===n||!/[a-z]/i.test(pw[i+L]))))continue;if(d&&(L>=3||(d.k==='stop'&&L>=2))){if(!best||L>best.len){const o=pw.slice(i,i+L);let b=d.bits;if(o!==o.toLowerCase())b+=(o[0]!==o[0].toLowerCase()&&o.slice(1)===o.slice(1).toLowerCase())?1:2;if(lower.slice(i,i+L)!==s)b+=1;best={len:L,bits:b,k:d.k,w:s,lt:lower.slice(i,i+L)!==s};}break;}}
+    for(let L=Math.min(16,n-i);L>=3;L--){const s=lower.slice(i,i+L);if(!/^\d+$/.test(s)&&L<4)continue;if(SEQS.some(q=>q.includes(s))||SEQR.some(q=>q.includes(s))){if(!best||L>best.len)best={len:L,bits:Math.log2(SEQS.length*2)+Math.log2(L),k:'seq',w:s};break;}}
+    const rp=pw.slice(i).match(/^(.)\1{2,}/);if(rp&&(!best||rp[0].length>best.len))best={len:rp[0].length,bits:Math.log2(/\d/.test(rp[1])?10:26)+Math.log2(rp[0].length),k:'rep',w:rp[0]};
+    if(best){flush();bits+=best.bits;if(best.lt)out.leet=true;if(best.k==='word')out.words.push(best.w);else if(best.k!=='stop')out.pats.push(best);i+=best.len;continue;}
+    const c=pw[i];
+    if(/[a-z]/.test(c))run+=c;
+    else{flush();if(/[A-Z]/.test(c))bits+=4.7;else if(/\d/.test(c))bits+=3.32;else{bits+=lastSym===c?1:(c===' '?2:5);lastSym=c;}}
+    i++;
+  }
+  flush();out.bits=bits;return out;
+}
+const RATES=[{n:'Online, with lockouts (about 100 guesses an hour)',r:100/3600},{n:'Stolen database, slow hash (100,000 guesses a second)',r:1e5},{n:'Stolen database, fast hash (100 billion guesses a second)',r:1e11}];
+const secs=(bits,r)=>Math.pow(2,Math.max(0,bits-1))/r;
+const pl=(v,s,p)=>`${v.toLocaleString()} ${v===1?s:(p||s+'s')}`;
+function fmt(s){if(s<1)return'Instantly';if(s<60)return pl(Math.round(s),'second');if(s<3600)return pl(Math.round(s/60),'minute');if(s<86400)return pl(Math.round(s/3600),'hour');if(s<31557600)return pl(Math.round(s/86400),'day');const y=s/31557600;if(y<100)return pl(Math.round(y),'year');if(y<1e6)return pl(Math.round(y/100),'century','centuries');if(y<1e9)return `${Math.round(y/1e6).toLocaleString()} million years`;if(y<1.38e10)return `${(y/1e9).toFixed(1)} billion years`;return'Longer than the universe has existed';}
+function genPhrase(){
+  const rnd=m=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%m;};
+  const pool=PASS.filter(x=>x.length>=4&&!COMMON.includes(x)&&!EXTRA.includes(x));
+  let out='';
+  for(let t=0;t<20;t++){
+    const w=[];while(w.length<6){const x=pool[rnd(pool.length)];if(!w.includes(x))w.push(x);}
+    const ci=rnd(6);w[ci]=w[ci][0].toUpperCase()+w[ci].slice(1);
+    w.splice(rnd(7),0,String(100+rnd(900)));out=w.join('-');
+    if(analyze(out).bits>=72)break;
+  }
+  return out;
+}
+const DUEL=[
+ ['Orontes2026!','tulip-gravel-oyster-lamp','Company name plus the year plus "!" is the first thing a cracking tool tries. Four random words already beat it; six would hold out for centuries.'],
+ ['P@ssw0rd123','Pw9#kL','Both are weak, but the swapped-letter "password" falls first. Cracking tools undo @ for a and 0 for o automatically.'],
+ ['Beirut1990','my cat sleeps on the radiator','A city plus a birth year can be guessed from your social media. A sentence is far stronger, and a longer, odder one stronger still.'],
+ ['qwertyuiopasdfgh','gT7!pQ2#','Sixteen characters sounds long, but it is two rows of the keyboard. Length only counts when it is unpredictable.'],
+ ['ilovemyfamily','fjord-Sprout-bramble-79','A common phrase is in every wordlist. Random, unrelated words are what make a passphrase strong.']];
+const PWQ=[
+ {q:'NIST’s 2025 guidance says a password used on its own, without MFA, should be at least how long?',o:['8 characters','12 characters','15 characters','20 characters'],a:2,e:'NIST SP 800-63B-4 sets 15 characters for single-factor passwords, and 8 when the password is one part of multi-factor authentication.'},
+ {q:'It’s 11 PM. Your phone shows three MFA approval requests you didn’t trigger. What do you do?',o:['Approve one so they stop','Ignore them and go to sleep','Deny them and report it to security straight away','Turn your phone off'],a:2,e:'Unexpected prompts mean someone already has your password and hopes you’ll tap Approve to make the noise stop. Deny, then report so your password gets reset.'},
+ {q:'Should you change your work password every 90 days?',o:['Yes, always','Only when there’s a sign it has been exposed','Only when IT emails you a reset link','Every 30 days is even better'],a:1,e:'NIST now says systems shall not force periodic changes, but must force one when there is evidence of compromise. Forced rotation breeds Password1, Password2, Password3.'},
+ {q:'You have 40 accounts between work and home. What’s the safest way to handle the passwords?',o:['One strong password everywhere','A notebook in your desk drawer','The bank-approved password manager, with a unique password for each account','Small variations of the same password'],a:2,e:'A password manager makes long, unique passwords effortless. NIST requires systems to allow password managers and autofill.'},
+ {q:'Why is reusing your work password on a shopping site a risk to the bank?',o:['It isn’t, as long as the shop uses HTTPS','If the shop is breached, attackers replay the same email and password against bank systems','Shops sell passwords to advertisers','It slows down your login'],a:1,e:'That’s credential stuffing: leaked email and password pairs are tried automatically against other services.'},
+ {q:'Which of these is the strongest password?',o:['Orontes@2026!','Tr0ub4dor&3','harbor-Velvet-quill-482-cactus-oasis','Qwerty!234567'],a:2,e:'Several random words beat symbol swaps. The others lean on the company name, a disguised dictionary word, or a keyboard pattern.'}];
+function passwords(){
+  let tab='lab';
+  app.innerHTML=`<section class="lh"><div class="wrap"><div><h2>Lane 2: Password vault</h2><p>Three parts: beat the cracking rig, pick the stronger password ${word(duelIdx().length).toLowerCase()} times, then a quick MFA quiz.</p></div><div class="prog" id="pp"></div></div></section>
+  <section class="band"><div class="wrap"><div class="tabs" role="tablist" id="tb"></div><div id="pv"></div></div></section>`;
+  const prog=()=>{const p=[S.pw.goal,duelIdx().every(i=>S.pw.duel[i]!==undefined),quizIdx().every(i=>S.pw.quiz[i]!==undefined)];$('#pp').innerHTML=`<span style="margin-right:6px">${p.filter(Boolean).length}/3</span>`+p.map(x=>`<i class="${x?'ok':''}"></i>`).join('');
+    if(p.every(Boolean)&&!S.done.pw){finishLane('pw');setTimeout(()=>modal(`<h2>Vault secured</h2><p>Lane 2 is complete. Next: the phone rings.</p><div class="acts"><a class="btn or" href="#calls" id="go">Go to lane 3</a><button class="btn gh" id="st">Stay here</button></div>`,d=>{$('#go',d).onclick=closeModal;$('#st',d).onclick=closeModal;}),600);}};
+  const tabs=()=>{$('#tb').innerHTML=[['lab','Crack lab'],['duel','Stronger or weaker'],['quiz','MFA quiz']].map(([k,t])=>`<button role="tab" aria-selected="${k===tab}" data-t="${k}">${t}</button>`).join('');$$('#tb button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;tabs();view();});};
+  const view=()=>{if(tab==='lab')lab();else if(tab==='duel')duel();else quiz();};
+  function lab(){
+    const marks=[[0,'1 sec'],[1.78,'1 min'],[3.56,'1 hr'],[4.94,'1 day'],[7.5,'1 yr'],[9.5,'100 yrs'],[17.6,'Age of universe']];
+    $('#pv').innerHTML=`<div class="grid2"><div>
+      <label for="pw" class="small" style="font-weight:700">Type a made-up password. It never leaves this page and is not saved.</label>
+      <input id="pw" class="pwin" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Try Orontes2026! then try a passphrase">
+      <div class="readout" id="ro">Waiting for input</div><div class="muted small">Time for a fast-hash cracking rig to guess it, on average</div>
+      <div class="scale"><div class="track"></div>${marks.map(([v,t],k)=>`<span class="tick ${k===1||k===3?'tk-h':''}" style="left:${(v/18*100).toFixed(1)}%;${k===0?'transform:none':k===marks.length-1?'transform:translateX(-100%)':''}">${t}</span>`).join('')}<div class="ptr" id="ptr" style="left:0"></div></div>
+      <div class="atk" id="atk"></div>
+      <div class="goal ${S.pw.goal?'met':''}" id="goal"><svg class="ic" style="width:28px;height:28px"><use href="#i-${S.pw.goal?'check':'lock'}"/></svg><div><b>${S.pw.goal?'Goal met: vault keeper':'Goal: hold out for 100+ years'}</b><div class="small muted">At least 15 characters, not built on a common password, and over a century against the fast-hash rig.</div></div></div>
+    </div><div>
+      <h3>What the cracker sees</h3><p class="muted small">Attackers don't guess letter by letter. They try leaked passwords, dictionary words, names, years and keyboard patterns first.</p>
+      <div class="pats" id="pats"><span class="pat ok">Start typing to see the patterns</span></div>
+      <div class="card" style="margin-top:18px"><h3>Need a strong one?</h3><p class="small">Six random words, a random number and one capital letter: long, memorable, and drawn with your browser's secure random generator.</p><button class="btn co" id="gen"><svg class="ic"><use href="#i-key"/></svg>Generate a passphrase</button></div>
+      <p class="note" style="margin-top:16px">NIST SP 800-63B-4 (2025): at least 15 characters when a password stands alone, no forced character-mix rules, no scheduled resets, and every new password checked against a blocklist of known-bad ones.</p>
+    </div></div>`;
+    const inp=$('#pw');
+    const upd=()=>{
+      const v=inp.value,a=analyze(v);
+      if(!v){$('#ro').textContent='Waiting for input';$('#ptr').style.left='0';$('#atk').innerHTML='';$('#pats').innerHTML='<span class="pat ok">Start typing to see the patterns</span>';return;}
+      const s=secs(a.bits,1e11);$('#ro').textContent=fmt(s);
+      const lg=s<1?0:Math.min(18,Math.log10(s));$('#ptr').style.left=(lg/18*100)+'%';
+      $('#atk').innerHTML=RATES.map(r=>`<div><span>${r.n}</span><b>${fmt(secs(a.bits,r.r))}</b></div>`).join('');
+      const p=[];
+      a.pats.forEach(x=>{if(typeof x==='string')p.push(['bad',x]);else if(x.k==='common')p.push(['bad',`Built on "${x.w}", one of the most common passwords`]);else if(x.k==='name')p.push(['bad',`Contains a name, place or date word ("${x.w}") that's easy to find online`]);else if(x.k==='year')p.push(['bad',`Contains a year (${x.w})`]);else if(x.k==='seq')p.push(['bad',`Keyboard or alphabet run ("${x.w}")`]);else if(x.k==='rep')p.push(['bad',`Repeated characters ("${x.w}")`]);});
+      if(a.leet)p.push(['bad','Symbol swaps like @ for a or 0 for o are undone automatically']);
+      if(v.length<15)p.push(['bad',`Only ${v.length} characters. NIST asks for 15 or more when a password stands alone`]);
+      if(a.words.length)p.push([a.words.length>=5?'ok':'',`${a.words.length} dictionary word${a.words.length>1?'s':''}: ${a.words.join(', ')}${a.words.length>=5?'. Plenty of random words is how passphrases win':'. Fine in a passphrase if there are enough of them'}`]);
+      p.push(['ok',`About ${Math.round(a.bits)} bits of guessing work`]);
+      $('#pats').innerHTML=p.map(([k,t])=>`<span class="pat ${k==='ok'?'ok':''}">${esc(t)}</span>`).join('');
+      const common=a.pats.some(x=>typeof x==='string'||x.k==='common');
+      if(!S.pw.goal&&v.length>=15&&!common&&s>=100*31557600){S.pw.goal=true;save();sfx('good');gain(250,'pw');award('vault');const g=$('#goal');g.classList.add('met');g.innerHTML=`<svg class="ic" style="width:28px;height:28px"><use href="#i-check"/></svg><div><b>Goal met: vault keeper</b><div class="small muted">A century or more against the fast-hash rig. Store it in the password manager, not on a sticky note.</div></div>`;prog();}
+    };
+    inp.addEventListener('input',upd);
+    $('#gen').onclick=()=>{inp.value=genPhrase();upd();sfx('tap');};
+    inp.focus();
+  }
+  function duel(){
+    const D=duelIdx(),i=D.find(k=>S.pw.duel[k]===undefined),pos=D.indexOf(i);
+    if(i===undefined){const sc=D.filter(k=>S.pw.duel[k]).length;$('#pv').innerHTML=`<div class="card"><h3>Duel finished: ${sc} of ${D.length}</h3><p>The pattern: long and unpredictable beats short and "complex". Cracking tools know every trick people use to meet complexity rules.</p><button class="btn gh" id="rv">See the pairs again</button></div>`;$('#rv').onclick=()=>review();return;}
+    const [a,b,why]=DUEL[i];const flip=pos%2===1;const L=flip?b:a,Rt=flip?a:b;
+    $('#pv').innerHTML=`<p class="muted">Round ${pos+1} of ${D.length}. Which password would take longer to crack?</p><div class="duel"><button class="dopt" data-p="${esc(L)}"><span class="small muted">Option A</span><code>${esc(L)}</code></button><button class="dopt" data-p="${esc(Rt)}"><span class="small muted">Option B</span><code>${esc(Rt)}</code></button></div><div id="dr" style="margin-top:16px"></div>`;
+    $$('.dopt').forEach(btn=>btn.onclick=()=>{
+      const sa=analyze(a).bits,sb=analyze(b).bits;const strong=sa>sb?a:b;
+      const ok=btn.dataset.p===strong;S.pw.duel[i]=ok;save();
+      if(ok){sfx('good');gain(50,'pw');}else sfx('bad');
+      $$('.dopt').forEach(x=>{x.disabled=true;const p=x.dataset.p;x.classList.add(p===strong?'win':'lose');const bb=analyze(p).bits;x.insertAdjacentHTML('beforeend',`<span class="small">Fast-hash rig: <b>${fmt(secs(bb,1e11))}</b><br>Slow-hash database: <b>${fmt(secs(bb,1e5))}</b></span>`);});
+      $('#dr').innerHTML=`<div class="deb ${ok?'win':'lose'}"><h3>${ok?'Right':'Not this time'}</h3><p>${esc(why)}</p><button class="btn co" id="dn">${pos<D.length-1?'Next pair':'Finish'}</button></div>`;
+      $('#dn').onclick=()=>{duel();prog();};
+      prog();
+    });
+  }
+  function review(){$('#pv').innerHTML=`<div class="card"><h3>The pairs</h3><table class="lb"><thead><tr><th>Weaker</th><th>Stronger</th><th class="hide">Why</th></tr></thead><tbody>${duelIdx().map(k=>DUEL[k]).map(([a,b,w])=>{const sa=analyze(a).bits,sb=analyze(b).bits;const [wk,st]=sa>sb?[b,a]:[a,b];return `<tr><td><code>${esc(wk)}</code></td><td><code>${esc(st)}</code></td><td class="hide small">${esc(w)}</td></tr>`}).join('')}</tbody></table></div>`;}
+  function quiz(){
+    const Q=quizIdx();
+    $('#pv').innerHTML=Q.map((i,n)=>{const q=PWQ[i],ans=S.pw.quiz[i];return `<div class="card" style="margin-bottom:14px"><p class="small muted">Question ${n+1} of ${Q.length}</p><h3 style="font-family:inherit;font-size:19px;line-height:1.35">${esc(q.q)}</h3><div class="q" data-q="${i}">${q.o.map((o,j)=>`<button data-j="${j}" ${ans!==undefined?'disabled':''} class="${ans!==undefined?(j===q.a?'right':(j===ans?'wrong':'')):''}">${esc(o)}</button>`).join('')}</div><p class="small" style="margin-top:10px" id="qe${i}">${ans!==undefined?esc(q.e):''}</p></div>`}).join('');
+    $$('.q').forEach(box=>{const i=+box.dataset.q;$$('button',box).forEach(b=>b.onclick=()=>{
+      if(S.pw.quiz[i]!==undefined)return;const j=+b.dataset.j,q=PWQ[i];S.pw.quiz[i]=j;save();
+      if(j===q.a){sfx('good');gain(45,'pw');}else sfx('bad');
+      $$('button',box).forEach((x,k)=>{x.disabled=true;if(k===q.a)x.classList.add('right');else if(k===j)x.classList.add('wrong');});
+      $('#qe'+i).textContent=q.e;
+      if(Q.every(k=>S.pw.quiz[k]===PWQ[k].a))award('mfa');
+      prog();
+    });});
+  }
+  tabs();view();prog();
+}
+
+/* ---------- lane 3: calls ---------- */
+const SCEN={
+ desk:{t:'The help desk call',d:'Vishing: a caller says your account is about to lock',ic:'phone',who:'Orontes IT Service Desk',sub:'Caller ID: ext. 1000',start:'a',
+  n:{a:{l:[['narr','Tuesday, 4:52 PM. Your desk phone rings. The screen says "Orontes IT Service Desk". Caller ID can be faked.'],['them','Hi {name}, Ali from the service desk. Your account has been flagged for sending spam. I need to reset it before it locks automatically. Can you confirm your employee ID?']],
+     c:[['Sure, it\'s 40218.','b',20,0,'An employee ID makes the attacker sound legitimate on the next call.'],['Which ticket is this? I\'ll call the service desk back on ext. 1000.','good',0,70,'Calling back on a number you already know beats caller ID every time.'],['How do I know you\'re really from IT?','c',0,30,'Good instinct. Now watch how they react to being questioned.']]},
+   b:{l:[['them','Perfect, thanks. I\'ve just sent a six-digit code to your phone. Read it out so I can verify it\'s you and finish the reset.']],
+     c:[['It\'s 381 924.','bad',100,0,''],['IT never needs my code. I\'m hanging up and reporting this.','rec',0,50,'Refusing the code stops the takeover.'],['Can you email me instead?','c',10,0,'They will keep pushing. Ending the call is stronger.']]},
+   c:{l:[['them','Look, I\'m trying to help. If we don\'t fix this in five minutes your account locks and you\'ll miss end-of-day reconciliation. Your manager Maya already approved the reset.']],
+     c:[['OK, fine. What do you need?','b',30,0,'Urgency plus your manager’s name: two classic pressure moves at once.'],['I\'ll call the service desk on the intranet number and ask for you.','good',0,70,'Verifying through a channel you trust ends the con.'],['Put your supervisor on.','d',0,20,'Asking for escalation often makes a fake caller give up.']]},
+   d:{l:[['narr','A second of silence. Then a click. The caller hung up.']],
+     c:[['Never mind, they\'re gone.','meh',0,0,'Nothing was lost, but they will try a colleague next.'],['Report it to security with the time and the caller ID.','good',0,70,'Your report lets security warn everyone on the floor.']]}},
+  ends:{good:['Account takeover stopped','The real service desk had no ticket for you. Verifying through a channel you already trust shut the attack down. In IBM’s 2026 study, voice and SMS phishing led to the costliest breaches of any attack vector.',180],rec:['Close call','You refused the code, so the account is safe. But the attacker now has your employee ID. Report the call so security can watch your account.',100],meh:['Safe, for now','You gave nothing away, but an unreported attack is a free retry. A two-line email to security protects the whole branch.',70],bad:['Account taken over','That code was your MFA approval. The attacker is now signed in as you. Remember: IT will never ask you to read out a code.',0]}},
+ door:{t:'The tailgater',d:'Physical: someone needs a door held',ic:'door',who:'Staff entrance, Hamra branch',sub:'8:40 AM',start:'a',
+  n:{a:{l:[['narr','You badge in at the staff entrance. Behind you, a man in a courier vest is balancing two boxes, phone on his shoulder.'],['them','Morning! Could you grab the door? Hands are full. Delivery for Finance on the second floor.']],
+     c:[['Sure, come on in.','b',40,0,'Holding the door is polite. It is also exactly what a tailgater counts on.'],['I can\'t let you in this way, but reception will sign you in. It\'s just around the front.','good',0,70,'Friendly and firm: the right call.'],['Let me walk you to reception so you can get a visitor badge.','good',0,70,'Helpful without giving away access.']]},
+   b:{l:[['narr','Inside, he sets the boxes down by the lifts.'],['them','Thanks, lifesaver. Quick one: which way is the server room? I\'m also meant to swap a printer toner while I\'m here.']],
+     c:[['Down the hall, last door on the left.','bad',100,0,''],['Let\'s go to reception first so you can get a visitor badge and an escort.','rec',0,50,'You corrected course before he reached anything.'],['Wait here, I\'ll call building security to meet you.','rec',0,50,'Security can check his paperwork properly.']]}},
+  ends:{good:['Door held shut','Visitors without a badge go through reception, every time. A real courier will not mind the detour.',180],rec:['Caught in time','Letting him in was the mistake, but you stopped him before he reached the network room. Tell security what happened so they can review the camera footage.',100],bad:['Intruder inside','There was no delivery. A small device plugged into a network port can give an attacker remote access for months. Physical access beats a lot of firewalls.',0]}},
+ chat:{t:'The CEO on chat',d:'Smishing: a "new number" asks for a favour',ic:'chat',who:'+961 70 000 000',sub:'Unknown number',start:'a',
+  n:{a:{l:[['narr','Saturday morning, a message from an unknown number. The profile photo is your CEO.'],['them','Hi {name}, it\'s Karim. This is my new number, please save it. Are you free for a quick task?']],
+     c:[['Hi Karim! Sure, what do you need?','b',30,0,'New number plus a favour is how most gift card scams open.'],['I\'ll call your office line on Monday to confirm it\'s you.','good',0,70,'A known number is the only reliable check.'],['Screenshot it and send it to the security team.','good',0,70,'Security can warn others before the same number messages them.']]},
+   b:{l:[['them','I need five gift cards of USD 200 each for client gifts. Buy them on your way, scratch the codes and send me photos. I\'ll reimburse you today. Keep it quiet, it\'s a surprise.']],
+     c:[['On it.','bad',100,0,''],['That isn\'t how we buy gifts. I\'ll check with your assistant first.','rec',0,50,'Checking with someone who knows stops it cold.'],['Stop replying and report the number to security.','rec',0,50,'No more engagement and a report: exactly right.']]}},
+  ends:{good:['Impersonation shut down','Verizon’s 2026 report flags conversational scams on mobile as a fast-growing way in. A two-second check of a known number beats any profile photo.',180],rec:['Pulled out in time','You caught it at the money request. Next time, the "new number" message alone is enough to stop and verify.',100],bad:['USD 1,000 gone','Gift card codes are as good as cash and cannot be traced or reversed. Executives never ask staff to buy them over chat.',0]}}};
+function calls(){
+  const K=scenKeys();
+  let sid=K.find(k=>!(S.calls[k]&&S.calls[k].end))||'desk';
+  app.innerHTML=`<section class="lh"><div class="wrap"><div><h2>Lane 3: The call</h2><p>${word(K.length)} conversations. Every reply you choose moves the risk meter. Finish them all to clear the lane.</p></div><div class="prog" id="cp"></div></div></section>
+  <section class="band"><div class="wrap calls"><div><div class="scen" id="sl"></div><p class="note" style="margin-top:18px">Pretexting means building a believable story to get you to act. The 2026 Verizon DBIR added it as an initial access vector, and IBM's 2026 study found help desk impersonation among the costliest ways in.</p></div>
+  <div class="phone"><div class="screen"><div class="ph" id="ph"></div><div class="msgs" id="ms" aria-live="polite"></div><div id="ch"></div></div></div></div></section>`;
+  let timers=[];teardown.push(()=>timers.forEach(clearTimeout));
+  const prog=()=>{const ks=K;$('#cp').innerHTML=`<span style="margin-right:6px">${ks.filter(k=>S.calls[k]&&S.calls[k].end).length}/${ks.length}</span>`+ks.map(k=>{const r=S.calls[k];return `<i class="${r&&r.end?(r.end==='bad'?'no':'ok'):''}"></i>`}).join('');};
+  const list=()=>{$('#sl').innerHTML=K.map(k=>[k,SCEN[k]]).map(([k,s])=>{const r=S.calls[k];const e=r&&r.end;return `<button class="sc" data-k="${k}" aria-current="${k===sid}"><span class="si"><svg class="ic"><use href="#i-${s.ic}"/></svg></span><span><b>${s.t}</b><span>${s.d}</span></span>${e?`<span class="chip ${e==='bad'?'part':'done'}">${SCEN[k].ends[e][0]}</span>`:'<span class="chip">Not played</span>'}</button>`}).join('');$$('.sc').forEach(b=>b.onclick=()=>{sid=b.dataset.k;list();play();});};
+  let risk=0,busy=false,scFresh=true;
+  const head=()=>{const s=SCEN[sid];$('#ph').innerHTML=`<b>${esc(s.who)}</b><span>${esc(s.sub)}</span><div class="risk">What the attacker has gained<div class="bar"><i style="width:${risk}%"></i></div></div>`;};
+  const add=(who,t)=>{const m=document.createElement('div');m.className='m '+who;m.innerHTML=esc(t).replaceAll('{name}',first());$('#ms').appendChild(m);$('#ms').scrollTop=1e6;};
+  function play(){
+    timers.forEach(clearTimeout);timers=[];risk=0;busy=false;$('#ms').innerHTML='';$('#ch').innerHTML='';head();
+    const s=SCEN[sid];scFresh=!(S.calls[sid]&&S.calls[sid].end);
+    if(!scFresh){add('narr','Replay: XP for this call is already banked.');}
+    node(s.start);
+  }
+  function node(id){
+    const s=SCEN[sid],nd=s.n[id];busy=true;$('#ch').innerHTML='';
+    nd.l.forEach(([w,t],i)=>timers.push(setTimeout(()=>{add(w,t);if(w==='them')sfx('tick');},220+i*480)));
+    timers.push(setTimeout(()=>{busy=false;$('#ch').innerHTML=`<div class="chs">${nd.c.map((c,i)=>`<button data-i="${i}">${esc(c[0])}</button>`).join('')}</div>`;$$('#ch button').forEach(b=>b.onclick=()=>choose(nd.c[+b.dataset.i]));$('#ms').scrollTop=1e6;},220+nd.l.length*480));
+  }
+  function choose([t,next,rk,xp,note]){
+    if(busy)return;busy=true;$('#ch').innerHTML='';add('you',t);sfx('tap');
+    risk=Math.min(100,risk+rk);head();
+    if(xp&&scFresh)gain(xp,'calls');
+    if(note)timers.push(setTimeout(()=>add('fb'+(rk>0?'':' g'),note),220));
+    if(SCEN[sid].ends[next]){timers.push(setTimeout(()=>end(next),note?800:450));}
+    else timers.push(setTimeout(()=>node(next),note?600:300));
+  }
+  function end(k){
+    const s=SCEN[sid],[title,text,xp]=s.ends[k];
+    if(!(S.calls[sid]&&S.calls[sid].end)){S.calls[sid]={end:k};}else if(k==='good')S.calls[sid].end='good';
+    save();
+    if(k==='bad'){risk=100;head();sfx('bad');}else sfx(k==='good'?'good':'tap');
+    if(scFresh)gain(xp,'calls');
+    if(sid==='desk'&&k==='good')award('callback');if(sid==='door'&&k==='good')award('door');
+    const nxt=K.find(x=>!(S.calls[x]&&S.calls[x].end));
+    $('#ch').innerHTML=`<div class="end"><h3>${esc(title)}</h3><p class="small">${esc(text)}</p><div class="acts"><button class="btn gh" id="again">Replay</button>${nxt?`<button class="btn co" id="nc">Next call</button>`:`<a class="btn or" href="#speed">Go to lane 4</a>`}</div></div>`;
+    $('#again').onclick=play;const nc=$('#nc');if(nc)nc.onclick=()=>{sid=nxt;list();play();};
+    list();prog();
+    if(!nxt){finishLane('calls');}
+  }
+  prog();list();play();
+}
+
+/* ---------- lane 4: speed ---------- */
+const SPEED=[
+ ['URL','https://intranet.orontesbank.com/hr',0,'A subdomain of the real orontesbank.com.'],
+ ['URL','https://orontesbank.com.account-verify.io/login',1,'The real domain is account-verify.io. Everything before it is decoration.'],
+ ['URL','https://0rontesbank.com/secure',1,'A zero where the O should be.'],
+ ['Sender','payroll@orontesbank.com',0,'The genuine payroll address.'],
+ ['URL','https://orontes-bank.com/reset',1,'The hyphen makes it a completely different domain.'],
+ ['Sender','it-servicedesk@orontesbank.co',1,'.co is not .com.'],
+ ['URL','https://status.orontesbank.com',0,'The real status page.'],
+ ['URL','https://orontesbank.com@login-portal.ru/',1,'Browsers ignore everything before @. This goes to login-portal.ru.'],
+ ['SMS','Orontes: your card is blocked. Unlock it at orontes-card.help',1,'The bank never sends unlock links by text.'],
+ ['URL','https://hr.orontesbank.com/payslips',0,'The real HR portal.'],
+ ['URL','https://www.orontesbank.com/careers',0,'The bank’s own website.'],
+ ['URL','https://orontesbank.com-secure.site/verify',1,'The domain is com-secure.site.'],
+ ['Sender','noreply@rnail.orontesbank-mail.com',1,'"rn" posing as "m", on a lookalike domain.'],
+ ['Sender','security@orontesbank.com',0,'The genuine security team address.'],
+ ['URL','https://login.orontesbank.com/sso',0,'The bank’s real single sign-on page.'],
+ ['URL','https://drive-share.net/orontesbank/Q4-bonus',1,'An outside file service with the bank’s name stuck in the path.']];
+function speed(){
+  app.innerHTML=`<section class="lh"><div class="wrap"><div><h2>Lane 4: Speed screen</h2><p>${word(speedSet().length)} items, five seconds each. Safe or threat? Swipe, tap or use the arrow keys. Three in a row starts a combo.</p></div><div class="prog"><span id="sbest">Best: ${S.speed.best}</span></div></div></section>
+  <section class="band"><div class="wrap"><div class="arena" id="ar"></div></div></section>`;
+  let q=[],i=0,score=0,combo=0,maxC=0,right=0,t0=0,raf=0,lock=false,tm=0;
+  teardown.push(()=>{cancelAnimationFrame(raf);clearTimeout(tm);});
+  const intro=()=>{$('#ar').innerHTML=`<div class="hudrow"><div><span>Best score</span><b>${S.speed.best}</b></div><div><span>Rounds played</span><b>${S.speed.plays}</b></div></div>
+    <div class="tunnel"><div class="item"><small>How to play</small>Read the web address or sender from the right.<br>Swipe or press <kbd style="color:#fff">&larr;</kbd> for safe, <kbd style="color:#fff">&rarr;</kbd> for threat.</div></div>
+    <button class="btn or" style="width:100%;min-height:60px;font-size:20px" id="go">Start round</button>`;$('#go').onclick=start;};
+  function start(){
+    q=[...speedSet()].map(v=>[Math.random(),v]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);i=0;score=0;combo=0;maxC=0;right=0;
+    $('#ar').innerHTML=`<div class="hudrow"><div><span>Score</span><b id="sc">0</b></div><div><span>Item</span><b id="ix">1/${q.length}</b></div><div><span>Streak</span><b id="cb">0</b></div></div>
+    <div class="combo" id="cmb"></div><div class="tunnel"><div id="it"></div></div><div class="timer"><i id="tmr"></i></div>
+    <div class="sbtns"><button class="btn gr" id="bs">&larr; Safe</button><button class="btn or" id="bt">Threat &rarr;</button></div>`;
+    $('#bs').onclick=()=>answer(0);$('#bt').onclick=()=>answer(1);show();
+  }
+  function show(){
+    lock=false;const [k,v]=q[i];$('#it').innerHTML=`<div class="item"><small>${k}</small>${esc(v)}</div>`;$('#ix').textContent=`${i+1}/${q.length}`;
+    t0=performance.now();cancelAnimationFrame(raf);
+    const tick=()=>{const p=1-(performance.now()-t0)/5000;$('#tmr').style.width=Math.max(0,p*100)+'%';if(p<=0){answer(-1);return;}raf=requestAnimationFrame(tick);};raf=requestAnimationFrame(tick);
+  }
+  function answer(a){
+    if(lock||!$('#it'))return;lock=true;cancelAnimationFrame(raf);
+    const [k,v,th,why]=q[i];const ok=a===th;const left=Math.max(0,5000-(performance.now()-t0));
+    if(ok){combo++;right++;maxC=Math.max(maxC,combo);const mult=combo>=6?2:combo>=3?1.5:1;score+=Math.round((20+left/500)*mult);sfx('good');}else{combo=0;sfx('bad');}
+    $('#sc').textContent=score;$('#cb').textContent=combo;
+    const cm=$('#cmb');cm.textContent=combo>=6?'x2 combo':combo>=3?'x1.5 combo':'';cm.classList.toggle('on',combo>=3);
+    if(combo>=8)award('combo');
+    $('#it').innerHTML=`<div class="item ${th?'threat':'safe'}"><small>${a===-1?'Time’s up. ':''}${ok?'Correct':'Missed'}: ${th?'threat':'safe'}</small>${esc(v)}<div class="why">${esc(why)}</div></div>`;
+    tm=setTimeout(()=>{i++;if(i<q.length)show();else done();},ok?750:1500);
+  }
+  function done(){
+    const xp=score;const first=!S.done.speed;
+    S.speed.plays++;const nb=score>S.speed.best;if(nb)S.speed.best=score;S.speed.maxCombo=Math.max(S.speed.maxCombo,maxC);save();
+    if(first)gain(xp,'speed');
+    finishLane('speed');const sb=$('#sbest');if(sb)sb.textContent='Best: '+S.speed.best;
+    $('#ar').innerHTML=`<div class="hudrow"><div><span>Score</span><b>${score}</b></div><div><span>Correct</span><b>${right}/${q.length}</b></div><div><span>Best streak</span><b>${maxC}</b></div></div>
+    <div class="tunnel"><div class="item endmsg"><small>${nb?'New personal best':'Round complete'}</small>${right/q.length>=.875?'Sharp eyes. You read addresses the way attackers hope you won’t.':right/q.length>=.625?'Solid. Review the ones that slipped: they are the tricks attackers reuse.':'Tough round. Read every address from the right-hand end, then try again.'}<div class="why">${first?`+${xp} XP banked`:'Practice round: XP was banked on your first run'}</div></div></div>
+    <div class="acts"><button class="btn or" id="ag">Play again</button><a class="btn wh" href="#${Object.values(S.done).every(Boolean)?'certificate':'home'}">${Object.values(S.done).every(Boolean)?'Claim your certificate':'Back to lanes'}</a></div>`;
+    $('#ag').onclick=start;
+  }
+  const key=ev=>{if($('#modal').classList.contains('on'))return;if(ev.key==='ArrowLeft'&&$('#bs')){ev.preventDefault();answer(0);}else if(ev.key==='ArrowRight'&&$('#bt')){ev.preventDefault();answer(1);}};
+  document.addEventListener('keydown',key);teardown.push(()=>document.removeEventListener('keydown',key));
+  let sx=null;const ar=$('#ar');
+  ar.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;sx=e.clientX;});
+  ar.addEventListener('pointerup',e=>{if(sx===null)return;const dx=e.clientX-sx;sx=null;if(!$('#bs'))return;if(dx>60)answer(1);else if(dx<-60)answer(0);});
+  intro();
+}
+
+/* ---------- class leaderboard (shared between classmates) ---------- */
+const NET={db:null,room:null,uid:null,owner:false,docs:new Map(),peers:[],state:'local'};
+let LB=null,pubT=0,lastPub='',pubBusy=false,dbWriteOk=true,persistBusy=false,persistAgain=false;
+const okName=v=>typeof v==='string'&&v.trim().length>0&&v.length<=24;
+const clampXP=v=>Math.max(0,Math.min(3000,Math.round(Number(v)||0)));
+const slugify=v=>String(v).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40)||'player';
+function myEntry(){return {name:(S.name||'').slice(0,24),dept:DEPTS.includes(S.dept)?S.dept:'',xp:S.xp,badges:myBadges(),lanes:Object.values(S.done).filter(Boolean).length};}
+function boardRefresh(){if(LB)LB();}
+function publish(){clearTimeout(pubT);pubT=setTimeout(doPublish,900);}
+async function doPublish(){
+  if(!S.name)return;
+  const e=myEntry(),key=JSON.stringify(e);
+  if(key===lastPub||pubBusy){if(pubBusy)publish();return;}
+  pubBusy=true;
+  try{
+    if(NET.room){try{await NET.room.presence({cp:{n:e.name,d:e.dept,x:e.xp,b:e.badges,l:e.lanes,u:NET.uid||null}});}catch(err){}}
+    if(NET.db&&NET.uid&&dbWriteOk){try{await NET.db.doc('scores/'+NET.uid).set({...e,t:Date.now()});}catch(err){if(!err||err.code!=='unavailable')dbWriteOk=false;}}
+    lastPub=key;
+  }finally{pubBusy=false;}
+  boardRefresh();
+}
+async function unpublish(){
+  lastPub='';
+  if(NET.room){try{await NET.room.presence({cp:null});}catch(e){}}
+  if(NET.db&&NET.uid&&dbWriteOk){try{await NET.db.doc('scores/'+NET.uid).delete();}catch(e){}}
+}
+function peerEntry(p){
+  const c=p&&p.presence&&p.presence.cp;
+  if(!c||!okName(c.n))return null;
+  return {id:p.by?String(p.by):'n-'+slugify(c.n),e:{name:c.n.slice(0,24),dept:DEPTS.includes(c.d)?c.d:'',xp:clampXP(c.x),badges:Math.max(0,Math.min(10,Math.round(Number(c.b)||0))),lanes:Math.max(0,Math.min(4,Math.round(Number(c.l)||0)))}};
+}
+/* the owner's open page saves classmates who can only appear live, so the board survives after they close the tab */
+async function persistPeers(){
+  if(!NET.db||!NET.owner)return;
+  if(persistBusy){persistAgain=true;return;}
+  persistBusy=true;
+  try{
+    for(const p of NET.peers){
+      if(p.isMe||p.kind!=='viewer')continue;
+      const pe=peerEntry(p);if(!pe)continue;
+      const old=NET.docs.get(pe.id);
+      if(old&&old.xp===pe.e.xp&&old.name===pe.e.name&&old.dept===pe.e.dept&&old.badges===pe.e.badges)continue;
+      if(old&&!old.via&&clampXP(old.xp)>=pe.e.xp)continue;
+      try{await NET.db.doc('scores/'+pe.id).set({...pe.e,t:Date.now(),via:'live'});}catch(e){}
+    }
+  }finally{persistBusy=false;}
+  if(persistAgain){persistAgain=false;persistPeers();}
+}
+async function netInit(){
+  if(!(window.claude&&typeof window.claude.use==='function'))return;
+  try{
+    const [db,room,user]=await Promise.all([claude.use('db'),claude.use('room'),claude.use('user')]);
+    NET.db=db||null;NET.room=room||null;
+    if(user){try{NET.uid=await user.id();}catch(e){}try{NET.owner=!!(await user.isOwner());}catch(e){}}
+    if(NET.db){
+      NET.state='loading';boardRefresh();
+      const timer=setTimeout(()=>{if(NET.state==='loading'){NET.state='slow';boardRefresh();}},10000);
+      try{
+        NET.db.collection('scores').orderBy('xp','desc').limit(300).onSnapshot(snap=>{
+          if(!snap.metadata||!snap.metadata.fromCache){clearTimeout(timer);NET.state='ok';}
+          const m=new Map();snap.docs.forEach(d=>{if(d.exists){const v=d.data();if(v&&okName(v.name))m.set(d.id,v);}});
+          NET.docs=m;boardRefresh();persistPeers();
+        },()=>{clearTimeout(timer);NET.state='err';boardRefresh();});
+      }catch(e){clearTimeout(timer);NET.state='err';}
+    }
+    if(NET.room){
+      try{NET.room.onPeers(ch=>{NET.peers=ch.peers;boardRefresh();persistPeers();},()=>{NET.room=null;boardRefresh();});}catch(e){NET.room=null;}
+    }
+    publish();boardRefresh();
+  }catch(e){}
+}
+function boardRows(){
+  const rows=new Map(),live=new Set();
+  NET.docs.forEach((v,id)=>rows.set(id,{name:v.name.slice(0,24),dept:DEPTS.includes(v.dept)?v.dept:'',xp:clampXP(v.xp),badges:Math.max(0,Math.min(10,Math.round(Number(v.badges)||0))),lanes:Math.max(0,Math.min(4,Math.round(Number(v.lanes)||0)))}));
+  NET.peers.forEach(p=>{if(p.isMe||p.kind!=='viewer')return;const pe=peerEntry(p);if(!pe)return;live.add(pe.id);const old=rows.get(pe.id);if(!old||pe.e.xp>=old.xp)rows.set(pe.id,pe.e);});
+  const meId=NET.uid||'me';
+  if(S.name)rows.set(meId,{...myEntry()});else rows.delete(meId);
+  return [...rows.entries()].map(([id,r])=>({...r,id,you:id===meId,live:live.has(id)||id===meId})).filter(r=>r.you||r.xp>0).sort((a,b)=>b.xp-a.xp||(a.you?-1:b.you?1:a.name.localeCompare(b.name)));
+}
+function leaderboard(){
+  let tab='people';
+  app.innerHTML=`<section class="lh"><div class="wrap"><div><h2>Class leaderboard</h2><p>Only people from your class appear here, ranked by XP. Points come from catching threats and reporting them, never from catching each other out.</p></div><div class="prog" id="lbcount"></div></div></section>
+  <section class="band"><div class="wrap"><div class="tabs" id="lt"></div><div id="lv"></div><p class="note" id="lbnote" style="margin-top:16px"></p><div id="lbown" style="margin-top:14px"></div></div></section>`;
+  const tabs=()=>{$('#lt').innerHTML=[['people','People'],['dept','Departments']].map(([k,t])=>`<button aria-selected="${k===tab}" data-t="${k}">${t}</button>`).join('');$$('#lt button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;tabs();view();});};
+  const view=()=>{
+    const rows=boardRows(),others=rows.filter(r=>!r.you);
+    $('#lbcount').textContent=`${rows.length} ${rows.length===1?'player':'players'}`;
+    if(tab==='people'){
+      $('#lv').innerHTML=(others.length?'':`<div class="card" style="margin-bottom:14px"><h3>The board is empty, for now</h3><p class="muted" style="margin:6px 0 0">${S.xp?'You’re the first one here. Classmates appear as soon as they earn their first points.':'Finish a lane to put your name on the board first.'}</p></div>`)+
+      (rows.length?`<div class="scroll"><table class="lb"><thead><tr><th>#</th><th>Name</th><th class="hide">Department</th><th class="hide">Level</th><th class="n">Lanes</th><th class="n">Badges</th><th class="n">XP</th></tr></thead><tbody>${rows.map((r,i)=>`<tr class="${r.you?'you':''}"><td class="rk">${i+1}</td><td>${esc(r.name)}${r.you?' (you)':''}</td><td class="hide">${esc(r.dept||'')}</td><td class="hide">${lvlOf(r.xp).n}</td><td class="n">${r.lanes}/4</td><td class="n">${r.badges}</td><td class="n">${r.xp.toLocaleString()}</td></tr>`).join('')}</tbody></table></div>`:'');
+    }else{
+      const by=new Map();rows.forEach(r=>{if(!r.dept)return;const o=by.get(r.dept)||{d:r.dept,n:0,x:0,mine:false};o.n++;o.x+=r.xp;if(r.you)o.mine=true;by.set(r.dept,o);});
+      const ds=[...by.values()].map(o=>({...o,a:Math.round(o.x/o.n)})).sort((a,b)=>b.a-a.a);
+      const mx=Math.max(1,...ds.map(x=>x.a));
+      $('#lv').innerHTML=ds.length?`<h3 style="margin-bottom:10px">Average XP per player</h3>${ds.map(x=>`<div class="hbar ${x.mine?'you':''}"><span>${esc(x.d)}${x.mine?' (yours)':''}</span><div class="tr"><i style="width:${(x.a/mx*100).toFixed(1)}%"></i></div><b>${x.a.toLocaleString()}</b></div>`).join('')}<p class="small muted" style="margin-top:10px">${ds.map(x=>`${esc(x.d)}: ${x.n} ${x.n===1?'player':'players'}`).join('. ')}.</p>`:`<div class="card"><h3>No departments yet</h3><p class="muted" style="margin:6px 0 0">Departments appear once classmates start scoring.</p></div>`;
+    }
+    const st=NET.state;
+    $('#lbnote').textContent=!(NET.db||NET.room)?'You’re playing on your own device: your score is saved in this browser. Open Checkpoint signed in to Claude, from the link you were sent, to join the class board.':st==='loading'?'Connecting to the class board…':st==='slow'?'The class board can’t be reached yet. Your score is safe in this browser and will appear once it connects.':st==='err'&&!NET.room?'The class board isn’t available right now. Your score is saved in this browser.':'Updates live as classmates play. Your nickname, department and XP are visible to everyone on the board.';
+    const own=$('#lbown');
+    if(NET.owner&&NET.db&&NET.docs.size){own.innerHTML=`<button class="btn gh" id="clr">Clear the leaderboard</button>`;$('#clr').onclick=clearBoard;}else own.innerHTML='';
+  };
+  LB=view;teardown.push(()=>{LB=null;});
+  tabs();view();
+}
+function clearBoard(){
+  modal(`<h2>Clear the leaderboard?</h2><p>This removes every saved score, ${NET.docs.size} in all, for everyone. Players’ own progress stays in their browsers, and anyone who plays on will reappear.</p><div class="acts"><button class="btn or" id="yes">Clear the leaderboard</button><button class="btn gh" id="no">Keep the scores</button></div>`,d=>{
+    $('#no',d).onclick=closeModal;
+    $('#yes',d).onclick=async()=>{const b=$('#yes',d);b.disabled=true;b.textContent='Clearing…';let n=0;for(const id of [...NET.docs.keys()]){try{await NET.db.doc('scores/'+id).delete();n++;}catch(e){}}lastPub='';closeModal();toast(`Cleared ${n} ${n===1?'score':'scores'}`);publish();};
+  });
+}
+
+/* ---------- dashboard ---------- */
+const LURES=['Mailbox quota','CEO wire request','Invoice attachment','File-share lure'];
+const HEAT={'Retail Branches':[37,25,31,41],'Treasury & Finance':[26,34,35,31],'IT & Digital':[16,10,13,19],'HR & Admin':[33,22,29,41],'Customer Care':[44,27,33,47],'Compliance & Risk':[21,15,18,25]};
+const TOT=Object.values(HEAD).reduce((a,b)=>a+b,0);
+const BASE=Math.round(DEPTS.reduce((a,d)=>a+HEAT[d].reduce((x,y)=>x+y,0)/4*HEAD[d],0)/TOT);
+let WAVES=[['Sep',BASE,6,47],['Oct',24,18,26],['Nov',18,31,14],['Dec',13,44,8]];
+const REPEAT=[['EMP-0417','Customer Care','3 of 4','1:1 coaching and inbox lane replay','Done'],['EMP-1032','Retail Branches','3 of 4','1:1 coaching and inbox lane replay','Scheduled'],['EMP-0288','HR & Admin','2 of 4','Inbox lane replay','Done'],['EMP-0951','Customer Care','2 of 4','Inbox lane replay','In progress'],['EMP-0164','Retail Branches','2 of 4','Inbox lane replay','Done'],['EMP-0733','Treasury & Finance','2 of 4','Payment-fraud micro-module','In progress'],['EMP-1208','Customer Care','2 of 4','Inbox lane replay','Scheduled'],['EMP-0546','Retail Branches','2 of 4','Inbox lane replay','Done']];
+function dashboard(){
+  const W=WAVES,a=W[0],z=W[W.length-1];
+  const M=mails(),ib=M.map(e=>S.inbox[e.id]).filter(r=>r&&r.decision);
+  const ph=M.filter(e=>e.phish&&S.inbox[e.id]&&S.inbox[e.id].decision);
+  const flagsT=ph.reduce((x,e)=>x+S.inbox[e.id].flags.length,0),flagsA=ph.reduce((x,e)=>x+Object.keys(e.flags).length,0);
+  app.innerHTML=`<section class="band"><div class="wrap">
+    <p class="small muted" style="margin-bottom:6px">${CO.name} security awareness pilot, ${TOT} staff, four simulated campaigns</p>
+    <h1 style="font-size:clamp(32px,4.5vw,52px);max-width:22em">Simulated phishing clicks fell from ${a[1]}% to ${z[1]}% in three months, and reporting rose to ${z[2]}%</h1>
+    <p class="note" style="margin-top:12px">Sample pilot data for a fictional bank, modelled on published benchmarks. Replace it with your own campaign export below.</p>
+    <div class="kpis" style="margin-top:20px">
+      <div class="kpi"><span>Click rate, latest wave</span><b>${z[1]}%</b><em class="down">${z[1]-a[1]} pts since baseline</em></div>
+      <div class="kpi"><span>Report rate</span><b>${z[2]}%</b><em class="up">+${z[2]-a[2]} pts since baseline</em></div>
+      <div class="kpi"><span>Median minutes to first report</span><b>${z[3]}</b><em class="down">was ${a[3]}</em></div>
+      <div class="kpi"><span>Training completion</span><b>89%</b><em>374 of ${TOT} staff</em></div>
+      <div class="kpi"><span>Repeat clickers</span><b>14</b><em>3.3% of staff, all coached</em></div>
+    </div>
+  </div></section>
+  <section class="band" style="padding-top:0"><div class="wrap grid2">
+    <div><div class="sect"><h2>Clicks down, reports up</h2><span class="small muted">Share of staff per wave</span></div><div class="fig" id="lc"><svg id="lcs" role="img" aria-label="Line chart of click rate and report rate across four campaign waves"></svg></div></div>
+    <div><div class="sect"><h2>Who was most exposed</h2><span class="small muted">Baseline click rate by lure</span></div>
+      <div class="scroll"><table class="heat"><thead><tr><th>Department</th>${LURES.map(l=>`<th>${l}</th>`).join('')}</tr></thead><tbody>${DEPTS.map(d=>`<tr><th>${esc(d)}</th>${HEAT[d].map(v=>`<td style="background:rgba(255,122,26,${(v/50).toFixed(2)});color:${v/50>.55?'#0a1030':'var(--ink)'}">${v}%</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+      <p class="small muted" style="margin-top:8px">Customer Care and Retail fall for credential and file-share lures; Treasury is most exposed to payment requests. Each group gets the lane that matches its weak spot.</p></div>
+  </div></section>
+  <section class="band" style="background:var(--panel)"><div class="wrap">
+    <div class="sect"><h2>Run a simulated campaign</h2><span class="small muted">Model only: nothing is sent</span></div>
+    <div class="sim"><div>
+      <div class="field"><label for="tp">Lure</label><select id="tp">${LURES.map((l,i)=>`<option value="${i}">${l}</option>`).join('')}</select></div>
+      <div class="field"><label for="dg">Target</label><select id="dg"><option value="all">Whole bank (${TOT} staff)</option>${DEPTS.map(d=>`<option>${esc(d)}</option>`).join('')}</select></div>
+      <div class="field"><label for="ph2">Training stage</label><select id="ph2"><option value="0">Before training (baseline)</option><option value="1" selected>After three months of Checkpoint</option></select></div>
+      <button class="btn or" id="run"><svg class="ic"><use href="#i-mail"/></svg>Run simulation</button>
+      <p class="note" style="margin-top:14px">Rules of the programme: HR and Legal sign off every campaign, no real credentials are ever captured, nobody is named publicly, and a click leads to a two-minute lesson, not a penalty.</p>
+    </div><div class="card" style="background:var(--bg)"><div class="funnel" id="fnl"></div><p class="small muted" id="fns" style="margin-top:10px">Pick a lure and a target, then run it.</p></div></div>
+  </div></section>
+  <section class="band"><div class="wrap grid2">
+    <div><div class="sect"><h2>Repeat clickers get coaching</h2><span class="small muted">Clicked 2 or more of 4 waves</span></div>
+    <div class="scroll"><table class="lb"><thead><tr><th>Employee</th><th>Department</th><th>Clicked</th><th>Assigned</th><th>Status</th></tr></thead><tbody>${REPEAT.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+    <p class="small muted" style="margin-top:8px">IDs are pseudonymised; only the security team can link them to names. Showing 8 of 14.</p></div>
+    <div><div class="sect"><h2>Your session</h2><span class="small muted">Live from this browser</span></div>
+      <div class="kpis" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+        <div class="kpi"><span>Emails screened</span><b>${ib.length}/${M.length}</b><em>${ib.filter(r=>r.correct).length} correct</em></div>
+        <div class="kpi"><span>Red flags tagged</span><b>${flagsA?Math.round(flagsT/flagsA*100):0}%</b><em>${flagsT} of ${flagsA} in screened phish</em></div>
+        <div class="kpi"><span>Links clicked</span><b>${ib.filter(r=>r.decision==='clicked').length}</b><em>in simulated phish</em></div>
+        <div class="kpi"><span>Speed screen best</span><b>${S.speed.best}</b><em>best streak ${S.speed.maxCombo}</em></div>
+      </div>
+    </div>
+  </div></section>
+  <section class="band" style="padding-top:0"><div class="wrap"><details><summary>Paste your own campaign results</summary>
+    <p class="small">One line per wave: label, click rate %, report rate %, median minutes to report. The headline, cards and chart update.</p>
+    <textarea id="csv">${W.map(w=>w.join(',')).join('\n')}</textarea>
+    <div class="acts" style="margin-top:10px"><button class="btn co" id="ap">Update dashboard</button><span class="small" id="cerr" style="align-self:center"></span></div></details></div></section>`;
+  // chart
+  const s=$('#lcs');
+  const draw=()=>{const Wd=s.clientWidth,H=s.clientHeight;if(!Wd||!H)return;const m={l:44,r:Wd<520?40:118,t:16,b:34};const iw=Wd-m.l-m.r,ih=H-m.t-m.b;const n=WAVES.length;
+    const X=i=>m.l+(n<2?iw/2:i*iw/(n-1)),Y=v=>m.t+ih-(v/60)*ih;
+    let g='';[0,20,40,60].forEach(v=>{g+=`<line x1="${m.l}" x2="${m.l+iw}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${m.l-8}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="var(--muted)">${v}%</text>`;});
+    WAVES.forEach((w,i)=>{g+=`<text x="${X(i)}" y="${H-10}" text-anchor="middle" font-size="12" fill="var(--muted)">${esc(w[0])}${Wd>=520&&i===0?' (baseline)':''}</text>`;});
+    const line=(k,c)=>{const pts=WAVES.map((w,i)=>`${X(i)},${Y(w[k])}`).join(' ');return `<polyline points="${pts}" fill="none" stroke="${c}" stroke-width="3.5" stroke-linejoin="round"/>`+WAVES.map((w,i)=>`<circle cx="${X(i)}" cy="${Y(w[k])}" r="5" fill="${c}"/>`).join('');};
+    g+=line(1,'#ff7a1a')+line(2,'var(--cobalt)');
+    const L=WAVES[n-1];const lab=(k,c,t)=>`<text x="${X(n-1)+10}" y="${Y(L[k])+4}" font-size="13" font-weight="700" fill="${c}">${Wd<520?L[k]+'%':t+' '+L[k]+'%'}</text>`;
+    const dy=Math.abs(Y(L[1])-Y(L[2]))<16;
+    g+=lab(1,'var(--oink)','Clicked')+(dy?'':lab(2,'var(--cobalt)','Reported'));
+    if(Wd<520||dy)g+=`<text x="${m.l}" y="${m.t-2}" font-size="12" fill="var(--muted)"><tspan fill="var(--oink)" font-weight="700">Clicked</tspan>  <tspan fill="var(--cobalt)" font-weight="700">Reported</tspan></text>`;
+    s.innerHTML=g;};
+  const ro=new ResizeObserver(draw);ro.observe(s);teardown.push(()=>ro.disconnect());
+  // sim
+  $('#run').onclick=()=>{
+    const li=+$('#tp').value,tg=$('#dg').value,after=$('#ph2').value==='1';
+    const ds=tg==='all'?DEPTS:[tg];const sent=ds.reduce((x,d)=>x+HEAD[d],0);
+    const fx=after?WAVES[WAVES.length-1][1]/WAVES[0][1]:1;
+    const clicked=Math.round(ds.reduce((x,d)=>x+HEAD[d]*HEAT[d][li]/100,0)*fx);
+    const opened=Math.round(sent*(after?.58:.66));
+    const sub=Math.round(clicked*(li===1?.35:.55));
+    const rep=Math.round(sent*(after?WAVES[WAVES.length-1][2]:WAVES[0][2])/100);
+    const rows=[['Delivered',sent,'#6e88ff'],['Opened',opened,'#6e88ff'],['Clicked or replied',clicked,'#ff7a1a'],[li===1?'Replied with details':'Typed a password',sub,'#c8183a'],['Reported to security',rep,'#0a7f52']];
+    $('#fnl').innerHTML=rows.map(r=>`<div class="fn"><span>${r[0]}</span><div class="tr"><i style="background:${r[2]}" data-w="${(r[1]/sent*100).toFixed(1)}"></i></div><b data-v="${r[1]}">0</b></div>`).join('');
+    requestAnimationFrame(()=>requestAnimationFrame(()=>$$('#fnl i').forEach(x=>x.style.width=x.dataset.w+'%')));
+    const t0=performance.now();const bs=$$('#fnl b');const step=()=>{const p=Math.min(1,(performance.now()-t0)/900);bs.forEach(b=>b.textContent=Math.round(+b.dataset.v*p).toLocaleString());if(p<1)requestAnimationFrame(step);};requestAnimationFrame(step);
+    $('#fns').textContent=`${LURES[li]} sent to ${tg==='all'?'the whole bank':tg}: ${Math.round(clicked/sent*100)}% would click and ${Math.round(rep/sent*100)}% would report, ${after?'after':'before'} training. Simulated outcome from the pilot model, not a live send.`;
+    sfx('good');
+  };
+  $('#ap').onclick=()=>{
+    const lines=$('#csv').value.trim().split(/\n+/).map(l=>l.split(',').map(x=>x.trim()));
+    const ok=lines.length>=2&&lines.every(l=>l.length===4&&l.slice(1).every(v=>v!==''&&!isNaN(+v)&&+v>=0&&+v<=100*10));
+    if(!ok){$('#cerr').textContent='Each line needs four values: label, click %, report %, minutes. At least two lines.';return;}
+    WAVES=lines.map(l=>[l[0].slice(0,12),+l[1],+l[2],+l[3]]);dashboard();toast('Dashboard updated with your data');
+  };
+}
+
+/* ---------- certificate ---------- */
+function certificate(){
+  const all=Object.values(S.done).every(Boolean);
+  if(!all){
+    const st=laneStatus();
+    app.innerHTML=`<section class="band"><div class="wrap" style="max-width:760px"><h1>Your certificate is waiting</h1><p style="font-size:18px">Finish all four lanes to unlock a certificate with your name, level and score.</p>
+    <div class="lanes" style="margin-top:20px">${[['inbox','1','Inbox inspector',st.inbox,'mail'],['passwords','2','Password vault',st.pw,'key'],['calls','3','The call',st.calls,'phone'],['speed','4','Speed screen',st.speed,'bolt']].map(([h,n,t,s])=>`<a class="lane" href="#${h}"><div class="no">Lane<b>${n}</b></div><div><h3>${t}</h3></div><span class="chip ${s.c}">${s.t}</span></a>`).join('')}</div></div></section>`;
+    return;
+  }
+  app.innerHTML=`<section class="band"><div class="wrap" style="max-width:980px"><div class="sect"><h1>Certified: ${first()}</h1></div><p>Right-click or long-press the certificate to save it.</p><div class="cert" id="ct"><p class="muted">Drawing your certificate…</p></div>
+  <div class="acts" style="margin-top:16px"><a class="btn co" href="#leaderboard">See where you rank</a><a class="btn gh" href="#home">Back to lanes</a></div></div></section>`;
+  const draw=()=>{
+    const c=document.createElement('canvas');c.width=1600;c.height=1130;const x=c.getContext('2d');
+    x.fillStyle='#ffffff';x.fillRect(0,0,1600,1130);
+    x.fillStyle='#1c3ed0';x.fillRect(0,0,1600,190);
+    x.fillStyle='rgba(255,255,255,.07)';for(let y=0;y<190;y+=8)x.fillRect(0,y,1600,3);
+    x.fillStyle='#ff7a1a';x.fillRect(0,190,1600,12);
+    x.fillStyle='#fff';x.font='700 64px "Barlow Condensed", sans-serif';x.fillText('Checkpoint',110,118);
+    const cw=x.measureText('Checkpoint').width;x.font='400 28px "Atkinson Hyperlegible", sans-serif';x.fillText(CO.name+' security awareness training',110+cw+32,116);
+    x.fillStyle='#4b5378';x.font='400 30px "Atkinson Hyperlegible", sans-serif';x.fillText('This certifies that',110,320);
+    x.fillStyle='#0a1030';x.font='700 120px "Barlow Condensed", sans-serif';x.fillText(S.name||'Staff member',110,450);
+    x.fillStyle='#4b5378';x.font='400 30px "Atkinson Hyperlegible", sans-serif';
+    x.fillText(`${S.dept?S.dept+', ':''}${CO.name}, has completed all four Checkpoint lanes:`,110,530);
+    x.fillText('phishing inspection, password security, social engineering and rapid threat screening.',110,574);
+    const L=lvlOf(S.xp);
+    const box=(bx,label,val)=>{x.fillStyle='#eef1fb';x.beginPath();x.roundRect?x.roundRect(bx,650,320,170,18):x.rect(bx,650,320,170);x.fill();x.fillStyle='#4b5378';x.font='400 24px "Atkinson Hyperlegible", sans-serif';x.fillText(label,bx+28,700);x.fillStyle='#0a1030';let fs=64;x.font=`700 ${fs}px "Barlow Condensed", sans-serif`;while(x.measureText(val).width>264&&fs>30){fs-=2;x.font=`700 ${fs}px "Barlow Condensed", sans-serif`;}x.fillText(val,bx+28,780);};
+    box(110,'Level reached',L.n);box(460,'Total XP',S.xp.toLocaleString());box(810,'Badges',`${myBadges()} of ${badges().length}`);box(1160,'Speed screen best',String(S.speed.best));
+    const d=new Date();const ds=d.toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
+    x.fillStyle='#0a1030';x.font='700 28px "Atkinson Hyperlegible", sans-serif';x.fillText(ds,110,950);x.fillText(S.certId||'OB-000000',700,950);
+    x.fillStyle='#4b5378';x.font='400 22px "Atkinson Hyperlegible", sans-serif';x.fillText('Date',110,990);x.fillText('Certificate ID',700,990);
+    x.save();x.translate(1380,960);x.strokeStyle='#ff7a1a';x.lineWidth=8;x.beginPath();x.arc(0,0,92,0,Math.PI*2);x.stroke();x.lineWidth=3;x.beginPath();x.arc(0,0,74,0,Math.PI*2);x.stroke();
+    x.fillStyle='#ff7a1a';x.font='700 30px "Barlow Condensed", sans-serif';x.textAlign='center';x.fillText('Human',0,-6);x.fillText('firewall',0,26);x.restore();
+    x.fillStyle='#4b5378';x.font='400 18px "Atkinson Hyperlegible", sans-serif';x.fillText('Orontes Bank is a fictional company created for an ITM 401 project.',110,1080);
+    let url='';try{url=c.toDataURL('image/png');}catch(e){}
+    $('#ct').innerHTML=url?`<img src="${url}" alt="Certificate of completion for ${esc(S.name)}, level ${esc(L.n)}, ${S.xp} XP">`:'<p>Your browser blocked the certificate image.</p>';
+  };
+  (document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(draw);
+}
+
+/* ---------- router ---------- */
+const VIEWS={home,inbox,passwords,calls,speed,leaderboard,dashboard,certificate};
+function route(){
+  if(S.name)closeModal();
+  teardown.forEach(f=>{try{f()}catch(e){}});teardown=[];reconcile();
+  const h=location.hash.slice(1);const v=VIEWS[h]?h:'home';
+  VIEWS[v]();
+  $$('.nav a').forEach(a=>a.toggleAttribute('aria-current',false));
+  const nv={home:'home',inbox:'home',passwords:'home',calls:'home',speed:'home'}[v]||v;
+  const a=$(`.nav a[data-v="${nv}"]`);a&&a.setAttribute('aria-current','page');
+  window.scrollTo(0,0);hud();
+}
+window.addEventListener('hashchange',route);
+setSnd();route();netInit();
+if(!S.name)onboard();
+}
+</script>
+</body>
+</html>
